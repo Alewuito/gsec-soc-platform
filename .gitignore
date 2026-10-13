@@ -26,6 +26,12 @@ bin/
 *.duckdb.tmp
 *.duckdb.wal
 
+# Generated telemetry JSON files (regenerate with: go run ./cmd/generator)
+gsec-soc-platform/api-engine/data/*.json
+
+# Active defense mock log (generated at runtime)
+fw_rules.mock.log
+
 # Environment and secrets
 .env
 .env.*
