@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark light;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Minimalist rounded scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 120, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 120, 120, 0.5);
+}
+
+/* Ambient glow backgrounds */
+.dark .ambient-glow {
+  background: radial-gradient(circle at 50% 12%, rgba(35, 38, 48, 0.6) 0%, rgba(16, 18, 22, 1) 75%);
+}
+
+.ambient-glow {
+  background: radial-gradient(circle at 50% 12%, rgba(235, 238, 245, 0.8) 0%, rgba(248, 249, 250, 1) 75%);
+}
+
+/* Animations */
+@keyframes subtleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-float {
+  animation: subtleFloat 3.5s ease-in-out infinite;
+}
+
+@keyframes scanningSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.animate-scan-bar {
+  animation: scanningSweep 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSEC SENTINEL // SOC v6.2 (ETSII UMA)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="world-data.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tacticalRed: '#ef4444',
+            tacticalGreen: '#22c55e',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 120, 120, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#000000] text-neutral-100 flex flex-col font-sans select-none overflow-x-hidden">
+
+  <!-- =========================================================================
+       STEP 1: THE LOGIN SCREEN
+       ========================================================================= -->
+  <div id="step-1-login" class="fixed inset-0 z-50 flex flex-col justify-between p-6 bg-[#000000] text-neutral-100 transition-colors duration-300">
+    <header class="flex items-center justify-between max-w-4xl mx-auto w-full pt-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 flex items-center justify-center font-mono font-bold text-xs text-neutral-300">
+          GS
+        </div>
+        <div>
+          <span class="font-mono font-bold text-xs tracking-wider text-neutral-100 block">
+            GSEC SENTINEL // SOC v6.2
+          </span>
+          <span class="text-[10px] font-mono text-neutral-500 block">
+            SEDE CENTRAL MALAGA (ETSII UMA)
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          onclick="toggleTheme()"
+          class="p-2 rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white transition flex items-center gap-1.5 font-mono text-xs cursor-pointer"
+        >
+          <i id="login-theme-icon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="login-theme-text">MODO CLARO</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-md w-full mx-auto my-auto">
+      <div class="bg-[#09090b] border border-neutral-800 rounded-xl p-8 shadow-2xl relative overflow-hidden transition-colors duration-300">
+        <div class="space-y-2 mb-6">
+          <div class="flex items-center gap-2 text-neutral-400 font-mono text-xs">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+            <span>TERMINAL DE ACCESO TACTICO</span>
+          </div>
+          <h1 class="text-xl font-bold tracking-tight text-neutral-100">
+            Identificacion de Operador
+          </h1>
+          <p class="text-xs text-neutral-400 font-mono">
+            Ingrese su credencial de servicio para inicializar la consola de defensa perimetral.
+          </p>
+        </div>
+
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block font-mono text-[11px] text-neutral-400 mb-1.5 uppercase">
+              ID de Operador / Callsign
+            </label>
+            <div class="relative">
+              <input
+                id="analyst-id-input"
+                type="text"
+                placeholder="OPERADOR-7"
+                class="w-full px-3.5 py-2.5 rounded-lg bg-[#000000] border border-neutral-800 text-xs font-mono text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-neutral-600 transition"
+                required
+              />
+              <span class="absolute right-3 top-2.5 font-mono text-[10px] text-neutral-600">
+                AUTH_KEY
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-mono font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow"
+          >
+            <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+            <span>Autenticar e Iniciar Turno</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-neutral-800/80 flex items-center justify-between text-[11px] font-mono">
+          <span class="text-neutral-500">Credenciales Demo:</span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="fillCallsign('OPERADOR-7')"
+              class="px-2 py-1 rounded bg-[#000000] hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-[10px] transition cursor-pointer"
+            >
+              OPERADOR-7
+            </button>
+            <button
+              type="button"
+              onclick="fillCallsign('ANALISTA-UMA')"
+              class="px-2 py-1 rounded bg-[#000000] hover:bg-neutral-800 border border-neutral-800 text-neutral-300 text-[10px] transition cursor-pointer"
+            >
+              ANALISTA-UMA
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="max-w-4xl mx-auto w-full pb-4 flex items-center justify-between font-mono text-[10px] text-neutral-600">
+      <span>KERNEL PROTOCOL // ZERO-TRUST ACTIVE DEFENSE</span>
+      <span>CLUSTER ID: UMA-ETSII-MALAGA-01</span>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       UNIVERSAL TOP BAR (ACTIVE IN STEPS 2 & 3)
+       ========================================================================= -->
+  <header id="app-header" class="hidden h-12 border-b border-neutral-800 bg-[#09090b] px-4 flex items-center justify-between z-30 sticky top-0 shrink-0 transition-colors duration-300">
+    <div class="flex items-center gap-3">
+      <span class="font-mono font-bold text-xs tracking-wider">
+        GSEC SENTINEL // SOC v6.2
+      </span>
+      <span class="hidden sm:inline-block w-px h-3.5 bg-neutral-800"></span>
+      <span class="hidden sm:inline-block text-[11px] font-mono text-neutral-400">
+        SEDE CENTRAL MALAGA (ETSII UMA)
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2.5 font-mono text-xs">
+      <button
+        id="btn-toggle-sidebar"
+        onclick="toggleSidebar()"
+        class="p-1.5 rounded-md border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white transition flex items-center gap-1.5 text-[11px] cursor-pointer"
+        title="Ocultar panel lateral (Pantalla Completa)"
+      >
+        <i id="sidebar-toggle-icon" data-lucide="panel-right-close" class="w-3.5 h-3.5 text-neutral-400"></i>
+        <span id="sidebar-toggle-text" class="hidden md:inline">EXPANDIR MAPA</span>
+      </button>
+
+      <button
+        onclick="toggleTheme()"
+        class="p-1.5 rounded-md border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white transition flex items-center gap-1.5 text-[11px] cursor-pointer"
+        title="Alternar entre modo oscuro y claro"
+      >
+        <i id="header-theme-icon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span id="header-theme-text" class="hidden md:inline">MODO CLARO</span>
+      </button>
+
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#000000] border border-neutral-800 text-neutral-300">
+        <i data-lucide="user" class="w-3 h-3 text-neutral-400"></i>
+        <span id="current-user-badge" class="text-[11px] font-semibold">OPERADOR-7</span>
+      </div>
+
+      <button
+        onclick="performLogout()"
+        title="Cerrar sesion"
+        class="p-1 rounded hover:bg-neutral-800 text-neutral-500 hover:text-neutral-200 transition cursor-pointer"
+      >
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN BODY WRAPPER
+       ========================================================================= -->
+  <main id="app-main" class="hidden flex-1 flex flex-col relative w-full h-[calc(100vh-48px)] overflow-hidden">
+
+    <!-- STEP 2: GLOBAL VIEW (MACRO) -->
+    <div id="step-2-global" class="flex-1 flex w-full h-full relative">
+      <div id="map-viewport" class="flex-1 w-full h-full relative bg-[#000000] flex items-center justify-center overflow-hidden transition-colors duration-300">
+        
+        <!-- 3D Globe Canvas -->
+        <canvas id="macro-globe-canvas" class="w-full h-full cursor-grab"></canvas>
+
+        <!-- 2D Real Map Container (Apache ECharts) -->
+        <div id="macro-echarts-container" class="hidden w-full h-full relative">
+          <div id="echarts-map-div" class="w-full h-full min-h-[500px]"></div>
+        </div>
+
+        <!-- Mode Switcher HUD -->
+        <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 font-mono text-[11px]">
+          <div class="flex items-center p-1 rounded-lg border border-neutral-800 bg-[#09090b]/90 backdrop-blur-md shadow-lg">
+            <button
+              id="btn-mode-globe"
+              onclick="setMacroMode('globe')"
+              class="px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-white shadow"
+            >
+              <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+              <span>Globo 3D</span>
+            </button>
+            <button
+              id="btn-mode-flat"
+              onclick="setMacroMode('flat')"
+              class="px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-neutral-400 hover:text-white"
+            >
+              <i data-lucide="map" class="w-3.5 h-3.5"></i>
+              <span>Mapamundi 2D</span>
+            </button>
+          </div>
+
+          <span class="px-2.5 py-1 rounded border border-neutral-800 bg-[#09090b]/80 text-neutral-300 inline-block w-fit text-[10px]">
+            VISTA GLOBAL // MACRO TELEMETRY
+          </span>
+        </div>
+
+        <!-- Legend Overlay -->
+        <div class="absolute bottom-4 left-4 z-10 pointer-events-none flex flex-col gap-1.5 p-3 rounded-lg bg-[#09090b]/90 border border-neutral-800 font-mono text-[10px]">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-neutral-300">SEDE DEFENDIDA: MALAGA HQ [-4.4212, 36.7201]</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span class="text-neutral-300">12 AMENAZAS ZERO-DAY CONVERGIENDO</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Draggable Resizer Handle -->
+      <div
+        id="sidebar-resizer"
+        onmousedown="startSidebarResize(event)"
+        class="w-1.5 hover:w-2 transition-all cursor-col-resize z-30 select-none flex items-center justify-center shrink-0 bg-neutral-800 hover:bg-cyan-500/60"
+        title="Arrastrar para redimensionar panel de incidencias"
+      >
+        <div class="w-0.5 h-8 rounded-full bg-neutral-600"></div>
+      </div>
+
+      <!-- Right Sidebar: Incident Feed -->
+      <aside id="macro-sidebar" style="width: 380px;" class="border-l border-neutral-800 bg-[#09090b] flex flex-col h-full z-20 shrink-0 font-sans transition-colors duration-300">
+        <div class="p-3.5 border-b border-neutral-800 flex items-center justify-between font-mono text-xs">
+          <div>
+            <span class="font-bold tracking-wider uppercase block">Incident Feed // Global</span>
+            <span id="sidebar-status-sub" class="text-[10px] text-neutral-500">12 detectados // 0 resueltos</span>
+          </div>
+          <div class="flex items-center gap-1.5 font-mono text-[10px]">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span class="text-neutral-400">EN VIVO</span>
+          </div>
+        </div>
+
+        <div class="p-2.5 border-b border-neutral-800 bg-[#000000]/40 space-y-2">
+          <input
+            type="text"
+            oninput="handleSearchChange(this.value)"
+            placeholder="Buscar por ID, pais o IP..."
+            class="w-full px-3 py-1.5 rounded-lg bg-[#000000] border border-neutral-800 text-xs font-mono text-neutral-100 placeholder-neutral-600 focus:outline-none"
+          />
+        </div>
+
+        <div id="incidents-sidebar-list" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
+      </aside>
+    </div>
+
+    <!-- STEP 3: DETAIL VIEW (MICRO) -->
+    <div id="step-3-detail" class="hidden w-full flex-1 p-4 md:p-6 flex flex-col gap-6 max-w-7xl mx-auto pb-24 transition-colors duration-300">
+      <div class="flex items-center justify-between pb-2 border-b border-neutral-800/80">
+        <div class="flex items-center gap-2">
+          <button
+            onclick="returnToMacroView()"
+            class="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white transition cursor-pointer flex items-center gap-1.5 font-mono text-xs"
+          >
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Volver a Vista Global</span>
+          </button>
+          <span class="text-neutral-600 font-mono text-xs">/</span>
+          <span id="detail-incident-name-header" class="font-mono text-xs font-bold text-neutral-200"></span>
+        </div>
+        <div class="flex items-center gap-2 font-mono text-[11px]">
+          <span class="text-neutral-500">COORDENADAS:</span>
+          <span id="detail-coords-display" class="text-neutral-300 font-bold"></span>
+        </div>
+      </div>
+
+      <!-- Top Section: Focused Globe & SARGENTIN Chat (Fluid Responsive Grid) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch h-auto lg:h-[480px]">
+        <div class="lg:col-span-7 h-[360px] sm:h-[420px] lg:h-full rounded-xl border border-neutral-800 bg-[#09090b] flex flex-col relative overflow-hidden shadow-xl min-h-0">
+          <div class="p-3 border-b border-neutral-800/80 shrink-0 flex items-center justify-between font-mono text-xs">
+            <span id="focused-globe-title" class="font-semibold text-neutral-200"></span>
+            <span id="focused-globe-ip" class="text-[10px] text-neutral-500"></span>
+          </div>
+          <div class="flex-1 w-full h-full min-h-0 relative flex items-center justify-center">
+            <canvas id="detail-globe-canvas" class="w-full h-full cursor-grab"></canvas>
+          </div>
+        </div>
+
+        <!-- SARGENTIN VISOR HUD & CHAT -->
+        <div class="lg:col-span-5 h-[440px] lg:h-full flex flex-col min-h-0 bg-[#09090b] border border-neutral-800 rounded-xl p-3.5 shadow-xl font-sans">
+          <!-- Sargentin HUD Avatar Visor Box -->
+          <div class="flex items-center justify-between pb-2 border-b border-neutral-800 shrink-0">
+            <div class="flex items-center gap-3">
+              <!-- Inline SVG Sargentin Avatar with dynamic visor -->
+              <svg id="sargentin-svg-avatar" viewBox="0 0 220 220" class="w-14 h-14 shrink-0">
+                <g id="sargentin-avatar-head">
+                  <path d="M 60 90 L 160 90 L 165 185 L 145 200 L 75 200 L 55 185 Z" fill="#1a221c" stroke="#2f3b33" stroke-width="2"/>
+                  <path d="M 64 128 L 156 128 L 152 162 L 110 165 L 68 162 Z" fill="#050706" stroke="#272d28" stroke-width="1.5"/>
+                  <!-- Dynamic Visor Shape -->
+                  <path id="svg-visor-path" d="M 72 135 L 110 138 L 148 135 L 144 154 L 110 156 L 76 154 Z" fill="#f97316"/>
+                  <!-- Military Wireframe Beret -->
+                  <path d="M 52 100 C 40 70, 75 42, 130 38 C 175 35, 188 65, 165 92 C 145 96, 75 106, 52 100 Z" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+                  <polygon points="152,65 154,69 158,69 155,71 156,75 152,73 148,75 149,71 146,69 150,69" fill="#ef4444"/>
+                </g>
+              </svg>
+
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-xs font-mono">SARGENTIN [SRGT-N]</span>
+                  <span id="visor-status-badge" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-red-950 text-red-400 border border-red-800">
+                    CRISIS
+                  </span>
+                </div>
+                <span class="text-[10px] text-neutral-500 font-mono block">CO-PILOT FORENSE // ACTIVO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Stream: fills all middle vertical space dynamically -->
+          <div id="bot-chat-container" class="flex-1 min-h-0 overflow-y-auto space-y-2 my-2 pr-1"></div>
+
+          <!-- Bottom Dock: 4 Action Quick Buttons + Message Input Form (Flush at bottom, zero white gaps) -->
+          <div class="mt-auto shrink-0 pt-2 border-t border-neutral-800 space-y-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto text-[10px] font-mono">
+              <button onclick="executePlaybookSlash('/investigar')" class="px-2 py-1 rounded bg-red-900/60 border border-red-700 text-red-200 cursor-pointer shrink-0">/investigar</button>
+              <button onclick="executePlaybookSlash('/aislar_host')" class="px-2 py-1 rounded bg-amber-900/60 border border-amber-700 text-amber-200 cursor-pointer shrink-0">/aislar_host</button>
+              <button onclick="executePlaybookSlash('/crear_senuelo')" class="px-2 py-1 rounded bg-cyan-900/60 border border-cyan-700 text-cyan-200 cursor-pointer shrink-0">/crear_senuelo</button>
+              <button onclick="executePlaybookSlash('/auditar')" class="px-2 py-1 rounded bg-emerald-900/60 border border-emerald-700 text-emerald-200 cursor-pointer shrink-0">/auditar</button>
+            </div>
+
+            <form onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
+              <input
+                id="bot-chat-input"
+                type="text"
+                placeholder="Instruccion o slash command (/investigar, /aislar...)..."
+                class="flex-1 px-3 py-2 rounded-lg bg-[#000000] border border-neutral-800 text-xs font-mono text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-neutral-600"
+              />
+              <button type="submit" class="p-2 rounded-lg bg-neutral-200 text-neutral-900 hover:bg-white transition cursor-pointer shrink-0">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Section: Network Topology Graph -->
+      <div id="detail-topology-panel" class="rounded-xl border border-neutral-800 bg-[#09090b] p-4 font-mono select-none space-y-3">
+        <div class="flex items-center justify-between border-b border-neutral-800 pb-2 text-xs">
+          <div class="flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-neutral-400"></i>
+            <span class="font-bold text-neutral-200 uppercase tracking-wider">Topología de Red eBPF // Cilium Hubble</span>
+          </div>
+          <div class="flex items-center gap-3 text-[10px]">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> PERIMETRO DEFENDIDO</span>
+            <span class="flex items-center gap-1.5"><span id="topo-cluster-badge" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> CLUSTER K8s (AISLADO)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span> VECTOR HOSTIL</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 py-2 text-xs">
+          <div class="p-3 rounded-lg border border-neutral-800 bg-[#000000]/50 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-neutral-400 font-bold">1. Edge Gateway</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">ONLINE</span>
+            </div>
+            <div class="text-[10px] text-neutral-500 font-mono">10.0.1.1 (Suricata IDS)</div>
+            <div class="text-[9px] text-neutral-400">Filtro TC activo</div>
+          </div>
+
+          <div id="topo-host-card" class="p-3 rounded-lg border border-red-800 bg-red-950/20 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-neutral-200 font-bold">2. SQL Vault</span>
+              <span id="topo-host-status" class="text-[9px] px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-800">BREACH</span>
+            </div>
+            <div class="text-[10px] text-neutral-500 font-mono">10.0.4.15 (Port 5432)</div>
+            <div id="topo-host-rule" class="text-[9px] text-red-400">Exfiltracion en curso</div>
+          </div>
+
+          <div id="topo-decoy-card" class="p-3 rounded-lg border border-neutral-800 bg-[#000000]/50 opacity-60 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-neutral-200 font-bold">3. Honeypot Cowrie</span>
+              <span id="topo-decoy-status" class="text-[9px] px-1.5 py-0.5 rounded bg-neutral-900 text-neutral-500 border border-neutral-800">INACTIVO</span>
+            </div>
+            <div class="text-[10px] text-neutral-500 font-mono">10.0.99.2 (Sandbox DMZ)</div>
+            <div id="topo-decoy-rule" class="text-[9px] text-neutral-500">Esperando /crear_senuelo</div>
+          </div>
+
+          <div class="p-3 rounded-lg border border-red-900 bg-red-950/40 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-red-200 font-bold">4. C2 Hostil</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-800">ROGUE</span>
+            </div>
+            <div id="topo-c2-ip" class="text-[10px] text-neutral-400 font-mono">194.26.29.112</div>
+            <div class="text-[9px] text-red-400">Zero-Day payload detectado</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playbook 4-Gate Forensic Panel -->
+      <div id="playbook-panel" class="rounded-xl border border-neutral-800 bg-[#09090b] p-4 font-mono space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-neutral-800 text-xs">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-neutral-400"></i>
+            <span class="font-bold text-neutral-200">ZERO-DAY FORENSIC PLAYBOOK // COMPUERTAS DE SEGURIDAD</span>
+          </div>
+          <span id="playbook-gate-status" class="text-xs text-red-400 font-bold">PASO 1 REQUERIDO</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+          <div id="gate-1-card" class="p-3 rounded-lg border border-red-800 bg-red-950/20">
+            <div class="font-bold">PASO 1: INVESTIGAR</div>
+            <div class="text-[10px] text-neutral-400 mt-1">Captura IoC & Memoria</div>
+            <button onclick="executePlaybookSlash('/investigar')" class="mt-2 w-full py-1 bg-red-600 text-white font-bold text-[10px] rounded cursor-pointer">Extraer IoCs</button>
+          </div>
+
+          <div id="gate-2-card" class="p-3 rounded-lg border border-neutral-800 bg-[#0d0f12] opacity-60">
+            <div class="font-bold">PASO 2: AISLAR</div>
+            <div class="text-[10px] text-neutral-400 mt-1">Regla iptables DROP</div>
+            <button onclick="executePlaybookSlash('/aislar_host')" class="mt-2 w-full py-1 bg-amber-600 text-black font-bold text-[10px] rounded cursor-pointer">Aplicar DROP</button>
+          </div>
+
+          <div id="gate-3-card" class="p-3 rounded-lg border border-neutral-800 bg-[#0d0f12] opacity-60">
+            <div class="font-bold">PASO 3: SENUELO</div>
+            <div class="text-[10px] text-neutral-400 mt-1">Honeypot Decoy DMZ</div>
+            <button onclick="executePlaybookSlash('/crear_senuelo')" class="mt-2 w-full py-1 bg-cyan-600 text-white font-bold text-[10px] rounded cursor-pointer">Desplegar Senuelo</button>
+          </div>
+
+          <div id="gate-4-card" class="p-3 rounded-lg border border-neutral-800 bg-[#0d0f12] opacity-60">
+            <div class="font-bold">PASO 4: AUDITAR</div>
+            <div class="text-[10px] text-neutral-400 mt-1">Firma de Dictamen</div>
+            <button onclick="executePlaybookSlash('/auditar')" class="mt-2 w-full py-1 bg-emerald-600 text-white font-bold text-[10px] rounded cursor-pointer">Firmar & Resolver</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const INCIDENTS = [
+      { id: 'INC-01', name: 'Zero-Day Phishing Bancario Fraudulento', severity: 'CRITICAL', sourceLocation: 'Chapultepec, CDMX', sourceCountry: 'México', sourceIp: '187.189.42.10', coordinates: [-99.1818, 19.4204], asn: 'AS8151', asnOrg: 'Telmex', cveId: 'CVE-2026-0DAY-MX01', payloadHashSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4', networkProtocol: 'TCP / TLS 1.3', targetedPort: 443, domainTld: '.mx', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-02', name: 'Exfiltración C2 TLS en SQL Vault', severity: 'CRITICAL', sourceLocation: 'Sofía', sourceCountry: 'Bulgaria', sourceIp: '194.26.29.112', coordinates: [23.3219, 42.6977], asn: 'AS48282', asnOrg: 'FlokiNET', cveId: 'CVE-2026-1189-PGX', payloadHashSha256: '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d', networkProtocol: 'TCP / mTLS', targetedPort: 5432, domainTld: '.bg', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-03', name: 'Supply Chain Package Poisoning', severity: 'HIGH', sourceLocation: 'Jurong East', sourceCountry: 'Singapur', sourceIp: '119.82.11.45', coordinates: [103.7436, 1.3329], asn: 'AS4657', asnOrg: 'StarHub', cveId: 'CVE-2026-NPM-7721', payloadHashSha256: '992a83fbb09028a38ec8b39414271810c9ef4444', networkProtocol: 'HTTPS', targetedPort: 443, domainTld: '.sg', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-04', name: 'Credential Spraying MFA Bypass', severity: 'HIGH', sourceLocation: 'São Paulo', sourceCountry: 'Brasil', sourceIp: '177.136.240.18', coordinates: [-46.6333, -23.5505], asn: 'AS28573', asnOrg: 'Claro Brasil', cveId: 'CVE-2026-MFA', payloadHashSha256: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', networkProtocol: 'RADIUS', targetedPort: 1812, domainTld: '.br', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-05', name: 'Kubernetes API SSRF Exfiltration', severity: 'CRITICAL', sourceLocation: 'Ashburn, VA', sourceCountry: 'Estados Unidos', sourceIp: '54.210.182.90', coordinates: [-77.4874, 39.0438], asn: 'AS14618', asnOrg: 'AWS', cveId: 'CVE-2026-K8S', payloadHashSha256: '7c9f82d1a3b5c6e8f0a2d4b6c8e0f2a4b6c8e0f2', networkProtocol: 'HTTPS', targetedPort: 6443, domainTld: '.cloud', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-06', name: 'UEFI Firmware Edge Implant', severity: 'CRITICAL', sourceLocation: 'Tokio', sourceCountry: 'Japón', sourceIp: '133.242.18.9', coordinates: [139.7016, 35.6580], asn: 'AS9370', asnOrg: 'Sakura', cveId: 'CVE-2026-UEFI', payloadHashSha256: '3344556677889900aabbccddeeff001122334455', networkProtocol: 'BGP', targetedPort: 179, domainTld: '.jp', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-07', name: 'Industrial SCADA Modbus Tunnel', severity: 'HIGH', sourceLocation: 'Frankfurt', sourceCountry: 'Alemania', sourceIp: '82.165.197.1', coordinates: [8.6821, 50.1109], asn: 'AS3320', asnOrg: 'DTAG', cveId: 'CVE-2026-MODBUS', payloadHashSha256: '5566778899aabbccddeeff001122334455667788', networkProtocol: 'Modbus', targetedPort: 502, domainTld: '.de', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-08', name: 'Ransomware DLL Sideloading', severity: 'HIGH', sourceLocation: 'Sydney', sourceCountry: 'Australia', sourceIp: '139.130.4.5', coordinates: [151.2093, -33.8688], asn: 'AS1221', asnOrg: 'Telstra', cveId: 'CVE-2026-RANSOM', payloadHashSha256: 'deadbeef1234567890abcdef12345678deadbeef', networkProtocol: 'SMB', targetedPort: 445, domainTld: '.au', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-09', name: 'LLM Model Weight Poisoning', severity: 'HIGH', sourceLocation: 'Bangalore', sourceCountry: 'India', sourceIp: '103.21.244.0', coordinates: [77.5946, 12.9716], asn: 'AS9498', asnOrg: 'Airtel', cveId: 'CVE-2026-AI', payloadHashSha256: '99887766554433221100ffeeddccbbaa99887766', networkProtocol: 'gRPC', targetedPort: 8080, domainTld: '.in', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-10', name: 'BGP Route Hijacking & DNS Cache', severity: 'MEDIUM', sourceLocation: 'Johannesburgo', sourceCountry: 'Sudáfrica', sourceIp: '196.25.1.1', coordinates: [28.0473, -26.2041], asn: 'AS37457', asnOrg: 'Liquid', cveId: 'CVE-2026-BGP', payloadHashSha256: '1122334455667788990011223344556677889900', networkProtocol: 'BGP', targetedPort: 53, domainTld: '.za', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-11', name: 'Quantum Key Exchange Downgrade', severity: 'HIGH', sourceLocation: 'Dubái', sourceCountry: 'Emiratos Árabes', sourceIp: '94.200.12.88', coordinates: [55.2708, 25.2048], asn: 'AS5384', asnOrg: 'Etisalat', cveId: 'CVE-2026-PQC', payloadHashSha256: 'aabbccddeeff00112233445566778899aabbccdd', networkProtocol: 'SSH', targetedPort: 22, domainTld: '.ae', quarantineStatus: 'ACTIVE_BREACH' },
+      { id: 'INC-12', name: 'Mobile MDM Zero-Click Exploit', severity: 'CRITICAL', sourceLocation: 'Seúl', sourceCountry: 'Corea del Sur', sourceIp: '211.233.55.10', coordinates: [126.9780, 37.5665], asn: 'AS4766', asnOrg: 'KT Corp', cveId: 'CVE-2026-MDM', payloadHashSha256: 'ff00112233445566778899aabbccddeeff001122', networkProtocol: 'APNs', targetedPort: 5223, domainTld: '.kr', quarantineStatus: 'ACTIVE_BREACH' }
+    ];
+
+    const MALAGA_HQ = [-4.4212, 36.7201];
+    let currentUser = null;
+    let currentTheme = 'dark';
+    let macroMode = 'globe';
+    let selectedIncident = null;
+    let playbookStep = 1;
+    let resolvedIncidents = [];
+    const chatHistories = {};
+
+    INCIDENTS.forEach(inc => {
+      chatHistories[inc.id] = [
+        { sender: 'bot', text: `Comandante, anomalía detectada para ${inc.id} (${inc.sourceLocation}). Ejecute /investigar para iniciar el playbook forense.`, time: '10:00' }
+      ];
+    });
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.className = currentTheme;
+      document.body.className = `min-h-screen ${currentTheme === 'dark' ? 'bg-[#000000] text-neutral-100' : 'bg-[#f8fafc] text-slate-900'} flex flex-col font-sans select-none overflow-x-hidden`;
+      lucide.createIcons();
+    }
+
+    function fillCallsign(name) { document.getElementById('analyst-id-input').value = name; }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      currentUser = document.getElementById('analyst-id-input').value.trim().toUpperCase() || 'OPERADOR-7';
+      document.getElementById('step-1-login').classList.add('hidden');
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('app-main').classList.remove('hidden');
+      document.getElementById('current-user-badge').innerText = currentUser;
+      goToStep2();
+    }
+
+    function performLogout() {
+      currentUser = null;
+      selectedIncident = null;
+      document.getElementById('step-1-login').classList.remove('hidden');
+      document.getElementById('app-header').classList.add('hidden');
+      document.getElementById('app-main').classList.add('hidden');
+    }
+
+    function goToStep2() {
+      selectedIncident = null;
+      document.getElementById('step-2-global').classList.remove('hidden');
+      document.getElementById('step-3-detail').classList.add('hidden');
+      renderSidebar();
+      startMacroGlobe();
+      lucide.createIcons();
+    }
+
+    function setMacroMode(mode) {
+      macroMode = mode;
+      const gCanvas = document.getElementById('macro-globe-canvas');
+      const eContainer = document.getElementById('macro-echarts-container');
+      const btnG = document.getElementById('btn-mode-globe');
+      const btnF = document.getElementById('btn-mode-flat');
+
+      if (mode === 'globe') {
+        gCanvas.classList.remove('hidden');
+        eContainer.classList.add('hidden');
+        btnG.className = 'px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-white shadow';
+        btnF.className = 'px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-neutral-400 hover:text-white';
+        startMacroGlobe();
+      } else {
+        if (macroGlobeRaf) cancelAnimationFrame(macroGlobeRaf);
+        gCanvas.classList.add('hidden');
+        eContainer.classList.remove('hidden');
+        btnF.className = 'px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer bg-neutral-800 text-white shadow';
+        btnG.className = 'px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer text-neutral-400 hover:text-white';
+        requestAnimationFrame(() => {
+          renderECharts();
+          if (macroChartInstance) macroChartInstance.resize();
+        });
+      }
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('incidents-sidebar-list');
+      list.innerHTML = '';
+      INCIDENTS.forEach(inc => {
+        const isCont = inc.quarantineStatus === 'CONTAINED';
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border transition cursor-pointer ${isCont ? 'bg-[#000000] border-neutral-900 opacity-60' : 'bg-[#0e1015] border-neutral-800 hover:border-neutral-700'}`;
+        card.onclick = () => selectIncidentForStep3(inc.id);
+        card.innerHTML = `
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-neutral-300">${inc.id}</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded font-bold ${isCont ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800'}">${isCont ? 'RESUELTO' : inc.severity}</span>
+          </div>
+          <div class="text-xs font-semibold text-neutral-200 truncate mt-1">${inc.name}</div>
+          <div class="text-[10px] text-neutral-500 font-mono mt-0.5">${inc.sourceLocation} • ${inc.sourceIp}</div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    let currentSidebarWidth = 380;
+    let isResizingSidebar = false;
+
+    function startSidebarResize(e) {
+      e.preventDefault();
+      isResizingSidebar = true;
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+
+      function onMouseMove(moveEvent) {
+        if (!isResizingSidebar) return;
+        const newWidth = window.innerWidth - moveEvent.clientX;
+        if (newWidth >= 260 && newWidth <= 640) {
+          currentSidebarWidth = newWidth;
+          const sidebar = document.getElementById('macro-sidebar');
+          if (sidebar) sidebar.style.width = newWidth + 'px';
+          if (macroMode === 'flat' && macroChartInstance) {
+            macroChartInstance.resize();
+          } else if (macroMode === 'globe') {
+            startMacroGlobe();
+          }
+        }
+      }
+
+      function onMouseUp() {
+        isResizingSidebar = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      }
+
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    }
+
+    function selectIncidentForStep3(id) {
+      const inc = INCIDENTS.find(i => i.id === id);
+      if (!inc) return;
+      selectedIncident = inc;
+      playbookStep = inc.quarantineStatus === 'CONTAINED' ? 4 : 1;
+
+      // Allow natural scrolling in Step 3
+      document.getElementById('app-main').className = 'flex-1 flex flex-col relative w-full h-[calc(100vh-48px)] overflow-y-auto';
+
+      document.getElementById('step-2-global').classList.add('hidden');
+      document.getElementById('step-3-detail').classList.remove('hidden');
+
+      document.getElementById('detail-incident-name-header').innerText = `${inc.id}: ${inc.name}`;
+      document.getElementById('detail-coords-display').innerText = `[${inc.coordinates[0].toFixed(4)}, ${inc.coordinates[1].toFixed(4)}]`;
+      document.getElementById('focused-globe-title').innerText = `ENFOQUE // ${inc.sourceCountry.toUpperCase()}`;
+      document.getElementById('focused-globe-ip').innerText = `IP: ${inc.sourceIp} (${inc.asn})`;
+
+      const c2Ip = document.getElementById('topo-c2-ip');
+      if (c2Ip) c2Ip.innerText = `${inc.sourceIp} (${inc.asn})`;
+
+      updateVisorAvatar();
+      updatePlaybookUI();
+      renderChat();
+      startDetailGlobe(inc);
+      lucide.createIcons();
+    }
+
+    function updateVisorAvatar() {
+      const path = document.getElementById('svg-visor-path');
+      const badge = document.getElementById('visor-status-badge');
+      if (selectedIncident.quarantineStatus === 'CONTAINED') {
+        path.setAttribute('fill', '#22c55e');
+        badge.innerText = 'RESOLVED';
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+      } else if (playbookStep === 4) {
+        // Decoy created & active: eyes are calm nominal emerald green/cyan, NOT red!
+        path.setAttribute('fill', '#22c55e');
+        badge.innerText = 'DECOY ACTIVE';
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+      } else if (playbookStep === 2 || playbookStep === 3) {
+        path.setAttribute('fill', '#f97316');
+        badge.innerText = 'PROCESSING';
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-950 text-amber-400 border border-amber-800';
+      } else {
+        path.setAttribute('fill', '#ef4444');
+        badge.innerText = 'CRISIS';
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-red-950 text-red-400 border border-red-800';
+      }
+    }
+
+    function updatePlaybookUI() {
+      const status = document.getElementById('playbook-gate-status');
+      status.innerText = selectedIncident.quarantineStatus === 'CONTAINED' ? 'RESUELTO & ARCHIVADO' : `PASO ${playbookStep} / 4 REQUERIDO`;
+
+      // Update Topology cards interactively
+      const hostStatus = document.getElementById('topo-host-status');
+      const hostCard = document.getElementById('topo-host-card');
+      const hostRule = document.getElementById('topo-host-rule');
+      const decoyCard = document.getElementById('topo-decoy-card');
+      const decoyStatus = document.getElementById('topo-decoy-status');
+      const decoyRule = document.getElementById('topo-decoy-rule');
+
+      if (playbookStep >= 3 || selectedIncident.quarantineStatus === 'CONTAINED') {
+        if (hostStatus) { hostStatus.innerText = 'ISOLATED'; hostStatus.className = 'text-[9px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800'; }
+        if (hostCard) { hostCard.className = 'p-3 rounded-lg border border-amber-800 bg-amber-950/20 space-y-1'; }
+        if (hostRule) { hostRule.innerText = 'iptables DROP activo'; hostRule.className = 'text-[9px] text-amber-400'; }
+      } else {
+        if (hostStatus) { hostStatus.innerText = 'BREACH'; hostStatus.className = 'text-[9px] px-1.5 py-0.5 rounded bg-red-950 text-red-400 border border-red-800'; }
+        if (hostCard) { hostCard.className = 'p-3 rounded-lg border border-red-800 bg-red-950/20 space-y-1'; }
+        if (hostRule) { hostRule.innerText = 'Exfiltracion en curso'; hostRule.className = 'text-[9px] text-red-400'; }
+      }
+
+      if (playbookStep >= 4 || selectedIncident.quarantineStatus === 'CONTAINED') {
+        if (decoyCard) { decoyCard.className = 'p-3 rounded-lg border border-emerald-800 bg-emerald-950/30 opacity-100 space-y-1'; }
+        if (decoyStatus) { decoyStatus.innerText = 'DECEPTION ACTIVE'; decoyStatus.className = 'text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800'; }
+        if (decoyRule) { decoyRule.innerText = 'Redireccion eBPF activa'; decoyRule.className = 'text-[9px] text-emerald-400'; }
+      } else {
+        if (decoyCard) { decoyCard.className = 'p-3 rounded-lg border border-neutral-800 bg-[#000000]/50 opacity-60 space-y-1'; }
+        if (decoyStatus) { decoyStatus.innerText = 'INACTIVO'; decoyStatus.className = 'text-[9px] px-1.5 py-0.5 rounded bg-neutral-900 text-neutral-500 border border-neutral-800'; }
+        if (decoyRule) { decoyRule.innerText = 'Esperando /crear_senuelo'; decoyRule.className = 'text-[9px] text-neutral-500'; }
+      }
+    }
+
+    function executePlaybookSlash(cmd) {
+      if (!selectedIncident) return;
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      if (cmd === '/investigar') {
+        playbookStep = 2;
+        chatHistories[selectedIncident.id].push({ sender: 'user', text: '/investigar', time: now });
+        chatHistories[selectedIncident.id].push({ sender: 'bot', text: `[PASO 1 OK] IoCs capturados. Hash: ${selectedIncident.payloadHashSha256.substring(0, 16)}... Proceda con /aislar_host.`, time: now });
+      } else if (cmd === '/aislar_host') {
+        playbookStep = 3;
+        chatHistories[selectedIncident.id].push({ sender: 'user', text: '/aislar_host', time: now });
+        chatHistories[selectedIncident.id].push({ sender: 'bot', text: `[PASO 2 OK] iptables DROP inyectado contra ${selectedIncident.sourceIp}. Proceda con /crear_senuelo.`, time: now });
+      } else if (cmd === '/crear_senuelo') {
+        playbookStep = 4;
+        chatHistories[selectedIncident.id].push({ sender: 'user', text: '/crear_senuelo', time: now });
+        chatHistories[selectedIncident.id].push({ sender: 'bot', text: `[PASO 3 OK] Honeypot Cowrie-01 activo. Todo listo para auditoria final con /auditar.`, time: now });
+      } else if (cmd === '/auditar') {
+        selectedIncident.quarantineStatus = 'CONTAINED';
+        chatHistories[selectedIncident.id].push({ sender: 'user', text: '/auditar', time: now });
+        chatHistories[selectedIncident.id].push({ sender: 'bot', text: `[DICTAMEN FIRMADO] Certificado forense validado por ${currentUser}. Caso resuelto.`, time: now });
+        setTimeout(() => { goToStep2(); }, 800);
+      }
+
+      updateVisorAvatar();
+      updatePlaybookUI();
+      renderChat();
+    }
+
+    function renderChat() {
+      const container = document.getElementById('bot-chat-container');
+      container.innerHTML = '';
+      (chatHistories[selectedIncident.id] || []).forEach(m => {
+        const d = document.createElement('div');
+        d.className = `flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`;
+        d.innerHTML = `<div class="max-w-[90%] p-2 rounded-xl text-xs font-mono ${m.sender === 'user' ? 'bg-neutral-200 text-neutral-900 font-semibold' : 'bg-neutral-900 text-neutral-200 border border-neutral-800'}">${m.text}</div><span class="text-[9px] text-neutral-500 font-mono mt-0.5">${m.time}</span>`;
+        container.appendChild(d);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('bot-chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      executePlaybookSlash(val);
+    }
+
+    function returnToMacroView() {
+      if (detailGlobeRaf) cancelAnimationFrame(detailGlobeRaf);
+      // Restore overflow-hidden for Step 2 map viewport
+      document.getElementById('app-main').className = 'flex-1 flex flex-col relative w-full h-[calc(100vh-48px)] overflow-hidden';
+      goToStep2();
+    }
+
+    let isSidebarOpen = true;
+    function toggleSidebar() {
+      isSidebarOpen = !isSidebarOpen;
+      const sidebar = document.getElementById('macro-sidebar');
+      const resizer = document.getElementById('sidebar-resizer');
+      const btnText = document.getElementById('sidebar-toggle-text');
+      const btnIcon = document.getElementById('sidebar-toggle-icon');
+      if (isSidebarOpen) {
+        sidebar.classList.remove('hidden');
+        if (resizer) resizer.classList.remove('hidden');
+        btnText.innerText = 'EXPANDIR MAPA';
+        btnIcon.setAttribute('data-lucide', 'panel-right-close');
+      } else {
+        sidebar.classList.add('hidden');
+        if (resizer) resizer.classList.add('hidden');
+        btnText.innerText = 'VER FEED';
+        btnIcon.setAttribute('data-lucide', 'panel-right-open');
+      }
+      lucide.createIcons();
+      if (macroMode === 'flat' && macroChartInstance) {
+        setTimeout(() => macroChartInstance.resize(), 50);
+      } else {
+        setTimeout(() => startMacroGlobe(), 50);
+      }
+    }
+
+    // 3D Globe Implementation (Balanced Global Scale)
+    let mCanvas = document.getElementById('macro-globe-canvas');
+    let mCtx = mCanvas.getContext('2d');
+    let mPhi = 0;
+    let macroGlobeRaf = null;
+
+    function startMacroGlobe() {
+      if (macroGlobeRaf) cancelAnimationFrame(macroGlobeRaf);
+      const parent = mCanvas.parentElement;
+      mCanvas.width = parent.clientWidth || window.innerWidth;
+      mCanvas.height = parent.clientHeight || (window.innerHeight - 48);
+
+      function loop() {
+        if (selectedIncident || macroMode !== 'globe') return;
+        mPhi += 0.0035;
+        const w = mCanvas.width, h = mCanvas.height;
+        const cx = w / 2, cy = h / 2;
+        // Balanced global radius: panoramic, visible without clipping
+        const r = Math.min(w, h) * 0.40;
+
+        mCtx.clearRect(0, 0, w, h);
+
+        const isDark = currentTheme === 'dark';
+
+        // Outer Atmospheric Halo
+        const glow = mCtx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.08);
+        glow.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(148, 163, 184, 0.15)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        mCtx.fillStyle = glow;
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, r * 1.08, 0, Math.PI * 2);
+        mCtx.fill();
+
+        // Globe Core Sphere
+        mCtx.fillStyle = isDark ? '#050a14' : '#f1f5f9';
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        mCtx.fill();
+
+        // Subtle 3D Depth Shading
+        const sphereGrad = mCtx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+        sphereGrad.addColorStop(0, isDark ? 'rgba(30, 41, 59, 0.4)' : 'rgba(255, 255, 255, 0.8)');
+        sphereGrad.addColorStop(1, isDark ? 'rgba(0, 0, 0, 0.85)' : 'rgba(203, 213, 225, 0.6)');
+        mCtx.fillStyle = sphereGrad;
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        mCtx.fill();
+
+        // Parallels (Latitudes)
+        mCtx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(100, 116, 139, 0.25)';
+        mCtx.lineWidth = 0.8;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          const latRad = (lat * Math.PI) / 180;
+          const y = cy - r * Math.sin(latRad);
+          const rx = r * Math.cos(latRad);
+          mCtx.beginPath();
+          mCtx.ellipse(cx, y, rx, rx * 0.28, 0, 0, Math.PI * 2);
+          mCtx.stroke();
+        }
+
+        // Meridians (Longitudes - Rotating)
+        for (let lon = 0; lon < 360; lon += 45) {
+          const lonRad = ((lon + mPhi * 80) * Math.PI) / 180;
+          const cosLon = Math.cos(lonRad);
+          mCtx.beginPath();
+          mCtx.ellipse(cx, cy, r * Math.abs(cosLon), r, 0, 0, Math.PI * 2);
+          mCtx.stroke();
+        }
+
+        // Project and Draw Threat Points & Malaga HQ
+        const malagaLon = -4.4212, malagaLat = 36.7201;
+        const malagaLonRad = ((malagaLon + mPhi * 80) * Math.PI) / 180;
+        const malagaLatRad = (malagaLat * Math.PI) / 180;
+        const malagaVisible = Math.cos(malagaLonRad) > -0.15;
+
+        let mX = 0, mY = 0;
+        if (malagaVisible) {
+          mX = cx + r * Math.cos(malagaLatRad) * Math.sin(malagaLonRad);
+          mY = cy - r * Math.sin(malagaLatRad);
+
+          // Málaga HQ Defended Node
+          mCtx.fillStyle = '#22c55e';
+          mCtx.beginPath();
+          mCtx.arc(mX, mY, 6, 0, Math.PI * 2);
+          mCtx.fill();
+
+          mCtx.strokeStyle = 'rgba(34, 197, 94, 0.5)';
+          mCtx.beginPath();
+          mCtx.arc(mX, mY, 11 + Math.sin(Date.now() * 0.005) * 3, 0, Math.PI * 2);
+          mCtx.stroke();
+        }
+
+        // Incident Threat Nodes & Ballistic Arcs
+        INCIDENTS.forEach((inc) => {
+          const iLonRad = ((inc.coordinates[0] + mPhi * 80) * Math.PI) / 180;
+          const iLatRad = (inc.coordinates[1] * Math.PI) / 180;
+          if (Math.cos(iLonRad) > -0.1) {
+            const pX = cx + r * Math.cos(iLatRad) * Math.sin(iLonRad);
+            const pY = cy - r * Math.sin(iLatRad);
+
+            const isCont = inc.quarantineStatus === 'CONTAINED';
+            mCtx.fillStyle = isCont ? '#22c55e' : '#ef4444';
+            mCtx.beginPath();
+            mCtx.arc(pX, pY, 4.5, 0, Math.PI * 2);
+            mCtx.fill();
+
+            // Ballistic arc converging on Malaga HQ
+            if (malagaVisible) {
+              mCtx.strokeStyle = isCont ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.45)';
+              mCtx.lineWidth = 1;
+              mCtx.beginPath();
+              mCtx.moveTo(pX, pY);
+              const midX = (pX + mX) / 2;
+              const midY = (pY + mY) / 2 - 25;
+              mCtx.quadraticCurveTo(midX, midY, mX, mY);
+              mCtx.stroke();
+            }
+          }
+        });
+
+        // Globe Border Outline
+        mCtx.strokeStyle = isDark ? '#38bdf8' : '#64748b';
+        mCtx.lineWidth = 1.2;
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        mCtx.stroke();
+
+        macroGlobeRaf = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    let macroChartInstance = null;
+    function renderECharts() {
+      const dom = document.getElementById('echarts-map-div');
+      if (!dom) return;
+
+      const setupChart = () => {
+        let chart = macroChartInstance;
+        if (!chart || chart.isDisposed()) {
+          const existing = echarts.getInstanceByDom(dom);
+          const w = Math.max(dom.clientWidth || 0, window.innerWidth - 380, 800);
+          const h = Math.max(dom.clientHeight || 0, window.innerHeight - 48, 500);
+          chart = existing || echarts.init(dom, undefined, { renderer: 'canvas', width: w, height: h });
+          macroChartInstance = chart;
+          chart.on('click', (params) => {
+            if (params.data && params.data.incidentId) {
+              selectIncidentForStep3(params.data.incidentId);
+            }
+          });
+          window.addEventListener('resize', () => {
+            if (macroChartInstance && !macroChartInstance.isDisposed()) macroChartInstance.resize();
+          });
+        }
+        const isDark = currentTheme === 'dark';
+        try {
+          chart.setOption({
+          backgroundColor: isDark ? '#000000' : '#e4e4e7',
+          geo: {
+            map: 'world',
+            roam: true,
+            scaleLimit: {
+              min: 1.25,
+              max: 8.0
+            },
+            zoom: 1.45,
+            center: [12, 12],
+            aspectScale: 0.85,
+            layoutCenter: ['50%', '52%'],
+            layoutSize: '135%',
+            itemStyle: {
+              areaColor: isDark ? '#18181b' : '#f4f4f5',
+              borderColor: isDark ? '#2d2d30' : '#d4d4d8',
+              borderWidth: 0.8
+            },
+            emphasis: {
+              itemStyle: { areaColor: isDark ? '#27272a' : '#e5e7eb' },
+              label: { show: false }
+            }
+          },
+          series: [
+            {
+              type: 'lines',
+              coordinateSystem: 'geo',
+              zlevel: 2,
+              effect: {
+                show: true,
+                period: 4.5,
+                trailLength: 0.35,
+                symbol: 'arrow',
+                symbolSize: 4.5
+              },
+              data: INCIDENTS.map(i => ({
+                fromName: i.sourceCountry,
+                toName: 'Málaga HQ',
+                coords: [i.coordinates, MALAGA_HQ],
+                incidentId: i.id,
+                lineStyle: {
+                  color: i.quarantineStatus === 'CONTAINED' ? '#22c55e' : '#ef4444',
+                  width: 1.4,
+                  opacity: i.quarantineStatus === 'CONTAINED' ? 0.45 : 0.75,
+                  curveness: 0.22
+                }
+              }))
+            },
+            {
+              type: 'effectScatter',
+              coordinateSystem: 'geo',
+              zlevel: 3,
+              rippleEffect: { brushType: 'stroke', scale: 3.5, period: 3 },
+              symbolSize: 8.5,
+              data: INCIDENTS.map(i => ({
+                name: `${i.id}: ${i.name} [${i.sourceCountry}]`,
+                value: [i.coordinates[0], i.coordinates[1], 1],
+                incidentId: i.id,
+                itemStyle: { color: i.quarantineStatus === 'CONTAINED' ? '#22c55e' : '#ef4444' }
+              }))
+            },
+            {
+              type: 'effectScatter',
+              coordinateSystem: 'geo',
+              zlevel: 4,
+              rippleEffect: { brushType: 'stroke', scale: 4.5, period: 2.2 },
+              symbolSize: 11,
+              itemStyle: { color: '#22c55e' },
+              data: [
+                {
+                  name: 'SEDE CENTRAL MALAGA (ETSII UMA) [-4.4212, 36.7201]',
+                  value: [MALAGA_HQ[0], MALAGA_HQ[1], 100]
+                }
+              ]
+            }
+          ]
+        }, true);
+        } catch (e) {
+          console.warn('ECharts setOption warning:', e);
+        }
+        setTimeout(() => {
+          if (chart && !chart.isDisposed()) chart.resize();
+        }, 50);
+      };
+
+      if (echarts.getMap('world')) {
+        setupChart();
+      } else if (window.WORLD_GEOJSON) {
+        echarts.registerMap('world', window.WORLD_GEOJSON);
+        setupChart();
+      } else {
+        fetch('world.json')
+          .then(r => r.json())
+          .then(geo => {
+            echarts.registerMap('world', geo);
+            setupChart();
+          })
+          .catch(err => {
+            console.warn('Fallback loading world.json:', err);
+            setupChart();
+          });
+      }
+    }
+
+    let detailGlobeRaf = null;
+    let dPhi = 0;
+    function startDetailGlobe(inc) {
+      if (detailGlobeRaf) cancelAnimationFrame(detailGlobeRaf);
+      const dC = document.getElementById('detail-globe-canvas');
+      if (!dC) return;
+      const dCtx = dC.getContext('2d');
+      const parent = dC.parentElement;
+      dC.width = parent.clientWidth || 600;
+      dC.height = parent.clientHeight || 400;
+
+      function loop() {
+        if (!selectedIncident) return;
+        dPhi += 0.003;
+        const w = dC.width, h = dC.height;
+        const cx = w / 2, cy = h / 2;
+        // Balanced radius: fits completely without cutting off hemispheres
+        const r = Math.min(w, h) * 0.36;
+
+        dCtx.clearRect(0, 0, w, h);
+
+        const isDark = currentTheme === 'dark';
+
+        // Atmosphere halo
+        const glow = dCtx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.12);
+        glow.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(148, 163, 184, 0.2)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        dCtx.fillStyle = glow;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
+        dCtx.fill();
+
+        // Core sphere
+        dCtx.fillStyle = isDark ? '#050a14' : '#f1f5f9';
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        dCtx.fill();
+
+        // 3D Spherical depth shading
+        const sphereGrad = dCtx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+        sphereGrad.addColorStop(0, isDark ? 'rgba(30, 41, 59, 0.5)' : 'rgba(255, 255, 255, 0.9)');
+        sphereGrad.addColorStop(1, isDark ? 'rgba(0, 0, 0, 0.9)' : 'rgba(203, 213, 225, 0.7)');
+        dCtx.fillStyle = sphereGrad;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        dCtx.fill();
+
+        // Parallels (Latitudes)
+        dCtx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(100, 116, 139, 0.3)';
+        dCtx.lineWidth = 0.8;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          const latRad = (lat * Math.PI) / 180;
+          const y = cy - r * Math.sin(latRad);
+          const rx = r * Math.cos(latRad);
+          dCtx.beginPath();
+          dCtx.ellipse(cx, y, rx, rx * 0.28, 0, 0, Math.PI * 2);
+          dCtx.stroke();
+        }
+
+        // Meridians (Longitudes)
+        for (let lon = 0; lon < 360; lon += 45) {
+          const lonRad = ((lon + dPhi * 80) * Math.PI) / 180;
+          const cosLon = Math.cos(lonRad);
+          dCtx.beginPath();
+          dCtx.ellipse(cx, cy, r * Math.abs(cosLon), r, 0, 0, Math.PI * 2);
+          dCtx.stroke();
+        }
+
+        // Malaga HQ Point
+        const malagaLon = -4.4212, malagaLat = 36.7201;
+        const malagaLonRad = ((malagaLon + dPhi * 80) * Math.PI) / 180;
+        const malagaLatRad = (malagaLat * Math.PI) / 180;
+        const malagaVisible = Math.cos(malagaLonRad) > -0.15;
+        let mX = 0, mY = 0;
+        if (malagaVisible) {
+          mX = cx + r * Math.cos(malagaLatRad) * Math.sin(malagaLonRad);
+          mY = cy - r * Math.sin(malagaLatRad);
+          dCtx.fillStyle = '#22c55e';
+          dCtx.beginPath();
+          dCtx.arc(mX, mY, 6, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        // Active Threat Point
+        const tLonRad = ((inc.coordinates[0] + dPhi * 80) * Math.PI) / 180;
+        const tLatRad = (inc.coordinates[1] * Math.PI) / 180;
+        const threatVisible = Math.cos(tLonRad) > -0.15;
+        if (threatVisible) {
+          const tX = cx + r * Math.cos(tLatRad) * Math.sin(tLonRad);
+          const tY = cy - r * Math.sin(tLatRad);
+          const isCont = inc.quarantineStatus === 'CONTAINED';
+          dCtx.fillStyle = isCont ? '#22c55e' : '#ef4444';
+          dCtx.beginPath();
+          dCtx.arc(tX, tY, 7, 0, Math.PI * 2);
+          dCtx.fill();
+
+          dCtx.strokeStyle = isCont ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.6)';
+          dCtx.beginPath();
+          dCtx.arc(tX, tY, 13 + Math.sin(Date.now() * 0.005) * 4, 0, Math.PI * 2);
+          dCtx.stroke();
+
+          // Ballistic Arc between threat and Malaga HQ
+          if (malagaVisible) {
+            dCtx.strokeStyle = isCont ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.7)';
+            dCtx.lineWidth = 1.8;
+            dCtx.beginPath();
+            dCtx.moveTo(tX, tY);
+            const midX = (tX + mX) / 2;
+            const midY = (tY + mY) / 2 - 30;
+            dCtx.quadraticCurveTo(midX, midY, mX, mY);
+            dCtx.stroke();
+          }
+        }
+
+        // Globe Border
+        dCtx.strokeStyle = isDark ? '#38bdf8' : '#64748b';
+        dCtx.lineWidth = 1.2;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        dCtx.stroke();
+
+        detailGlobeRaf = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>

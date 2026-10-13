@@ -1,0 +1,9 @@
+{
+  "name": "malackathon-root",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix gsec-soc-platform/tactical-ui run dev",
+    "build": "npm --prefix gsec-soc-platform/tactical-ui run build",
+    "preview": "npm --prefix gsec-soc-platform/tactical-ui run preview"
+  }
+}
