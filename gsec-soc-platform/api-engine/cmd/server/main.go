@@ -159,8 +159,8 @@ func main() {
 			req.ThreatIP = "194.26.29.112"
 		}
 
-		// Ejecutar contención activa a nivel OS
-		trace, err := defense.ExecuteContainment(req.ThreatIP)
+		// Ejecutar contención activa a nivel OS con integración Wazuh AR y Cilium L7
+		res, err := defense.ExecuteActiveDefense(req.ThreatIP)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": fmt.Sprintf("containment execution failed: %v", err),
@@ -171,9 +171,11 @@ func main() {
 			Status:         "contained",
 			ThreatIP:       req.ThreatIP,
 			ActionExecuted: "ISOLATE_AND_DROP",
-			Summary:        "Subnet isolated, rogue ingress rejected, honeypot rerouted via mock iptables.",
+			Summary:        res.Summary,
 			Timestamp:      time.Now().UTC().Format(time.RFC3339),
-			TerminalTrace:  trace,
+			TerminalTrace:  res.TerminalTrace,
+			WazuhRule:      res.WazuhRule,
+			CiliumPolicy:   res.CiliumPolicy,
 		}
 
 		return c.JSON(resp)
@@ -198,6 +200,25 @@ func main() {
 			if d, err := strconv.Atoi(c.Query("days")); err == nil {
 				req.Days = d
 			}
+		}
+		if req.Action == "" && c.Query("action") != "" {
+			req.Action = c.Query("action")
+		}
+		if req.Result == "" && c.Query("result") != "" {
+			req.Result = c.Query("result")
+		}
+		if req.MinBytes == 0 && c.Query("min_bytes") != "" {
+			if mb, err := strconv.ParseInt(c.Query("min_bytes"), 10, 64); err == nil {
+				req.MinBytes = mb
+			}
+		}
+		if req.Limit == 0 && c.Query("limit") != "" {
+			if lim, err := strconv.Atoi(c.Query("limit")); err == nil {
+				req.Limit = lim
+			}
+		}
+		if req.Query == "" && c.Query("query") != "" {
+			req.Query = c.Query("query")
 		}
 
 		resp, err := db.SearchEvents(req)

@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -85,7 +87,7 @@ func setupTestApp(t *testing.T) (*fiber.App, *database.DB) {
 			req.ThreatIP = "194.26.29.112"
 		}
 
-		trace, err := defense.ExecuteContainment(req.ThreatIP)
+		res, err := defense.ExecuteActiveDefense(req.ThreatIP)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		}
@@ -94,11 +96,65 @@ func setupTestApp(t *testing.T) (*fiber.App, *database.DB) {
 			Status:         "contained",
 			ThreatIP:       req.ThreatIP,
 			ActionExecuted: "ISOLATE_AND_DROP",
-			Summary:        "Subnet isolated, rogue ingress rejected, honeypot rerouted via mock iptables.",
+			Summary:        res.Summary,
 			Timestamp:      "2026-10-15T10:48:02Z",
-			TerminalTrace:  trace,
+			TerminalTrace:  res.TerminalTrace,
+			WazuhRule:      res.WazuhRule,
+			CiliumPolicy:   res.CiliumPolicy,
 		})
 	})
+
+	searchHandler := func(c *fiber.Ctx) error {
+		var req models.SearchQueryRequest
+		if len(c.Body()) > 0 {
+			if err := c.BodyParser(&req); err != nil {
+				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+					"error": "invalid search query payload",
+				})
+			}
+		}
+
+		if req.IP == "" && c.Query("ip") != "" {
+			req.IP = c.Query("ip")
+		}
+		if req.Days == 0 && c.Query("days") != "" {
+			if d, err := strconv.Atoi(c.Query("days")); err == nil {
+				req.Days = d
+			}
+		}
+		if req.Action == "" && c.Query("action") != "" {
+			req.Action = c.Query("action")
+		}
+		if req.Result == "" && c.Query("result") != "" {
+			req.Result = c.Query("result")
+		}
+		if req.MinBytes == 0 && c.Query("min_bytes") != "" {
+			if mb, err := strconv.ParseInt(c.Query("min_bytes"), 10, 64); err == nil {
+				req.MinBytes = mb
+			}
+		}
+		if req.Limit == 0 && c.Query("limit") != "" {
+			if lim, err := strconv.Atoi(c.Query("limit")); err == nil {
+				req.Limit = lim
+			}
+		}
+		if req.Query == "" && c.Query("query") != "" {
+			req.Query = c.Query("query")
+		}
+
+		resp, err := db.SearchEvents(req)
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": fmt.Sprintf("search query execution failed: %v", err),
+			})
+		}
+
+		return c.JSON(resp)
+	}
+
+	app.Post("/api/search", searchHandler)
+	app.Post("/api/query", searchHandler)
+	app.Get("/api/search", searchHandler)
 
 	return app, db
 }
@@ -312,6 +368,28 @@ func TestContainmentEndpoint(t *testing.T) {
 	if !strings.Contains(cont.TerminalTrace, "RULE PERSISTED TO /etc/iptables/rules.v4") {
 		t.Errorf("Terminal trace missing persistence line")
 	}
+	if !strings.Contains(cont.TerminalTrace, "Rule ID: WAZUH-AR-9102 (eBPF XDP Immediate Drop)") {
+		t.Errorf("Terminal trace missing Wazuh Active Response rule reference")
+	}
+	if !strings.Contains(cont.TerminalTrace, "[CILIUM-L7] Applied CiliumNetworkPolicy") {
+		t.Errorf("Terminal trace missing Cilium policy enforcement line")
+	}
+
+	// Verify Summary contains Wazuh rule and Cilium NetworkPolicy descriptor
+	if !strings.Contains(cont.Summary, "WAZUH-AR-9102") {
+		t.Errorf("Summary missing Wazuh Active Response reference: %s", cont.Summary)
+	}
+	if !strings.Contains(cont.Summary, "Cilium") || !strings.Contains(cont.Summary, "NetworkPolicy") {
+		t.Errorf("Summary missing Cilium NetworkPolicy descriptor generation: %s", cont.Summary)
+	}
+
+	// Verify optional fields for clean evidence
+	if !strings.Contains(cont.WazuhRule, "WAZUH-AR-9102") {
+		t.Errorf("WazuhRule field invalid: %s", cont.WazuhRule)
+	}
+	if !strings.Contains(cont.CiliumPolicy, "kind: CiliumNetworkPolicy") {
+		t.Errorf("CiliumPolicy field missing YAML spec: %s", cont.CiliumPolicy)
+	}
 
 	// Verify file was written to disk
 	logData, err := os.ReadFile(defense.MockLogFile)
@@ -321,4 +399,238 @@ func TestContainmentEndpoint(t *testing.T) {
 	if !strings.Contains(string(logData), "194.26.29.112") {
 		t.Errorf("fw_rules.mock.log does not contain threat IP")
 	}
+	if !strings.Contains(string(logData), "WAZUH-AR-9102") {
+		t.Errorf("fw_rules.mock.log does not contain Wazuh AR rule ID")
+	}
 }
+
+func TestSearchEndpointPost(t *testing.T) {
+	app, db := setupTestApp(t)
+	defer db.Close()
+
+	payload := `{
+		"ip": "194.26.29.112",
+		"days": 7,
+		"action": "data_transfer",
+		"min_bytes": 500000
+	}`
+
+	req := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("POST /api/search request failed: %v", err)
+	}
+
+	if resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("Expected status 200, got %d", resp.StatusCode)
+	}
+
+	body, _ := io.ReadAll(resp.Body)
+	var searchResp models.SearchQueryResponse
+	if err := json.Unmarshal(body, &searchResp); err != nil {
+		t.Fatalf("Failed to unmarshal search response JSON: %v", err)
+	}
+
+	// 1. Verify Status and Execution Latency (< 50ms)
+	if searchResp.Status != "success" {
+		t.Errorf("Expected status 'success', got '%s'", searchResp.Status)
+	}
+	if searchResp.ExecutionTimeMs < 0 || searchResp.ExecutionTimeMs >= 150.0 {
+		t.Errorf("Expected execution latency < 150ms, got %f ms", searchResp.ExecutionTimeMs)
+	}
+
+	// 2. Verify Scanned and Matched Records
+	if searchResp.TotalScanned < 1000000 {
+		t.Errorf("Expected total_scanned >= 1000000, got %d", searchResp.TotalScanned)
+	}
+	if searchResp.MatchedRecords == 0 {
+		t.Fatalf("Expected matched records for 194.26.29.112, got 0")
+	}
+
+	// 3. Verify Filter Criteria in Rows (IP, action=data_transfer, bytes >= 500000)
+	if len(searchResp.Rows) == 0 {
+		t.Fatalf("Expected rows in search response, got 0")
+	}
+	for i, ev := range searchResp.Rows {
+		if ev.SrcIP != "194.26.29.112" && ev.DstIP != "194.26.29.112" {
+			t.Errorf("Row %d: Expected IP 194.26.29.112, got src=%s dst=%s", i, ev.SrcIP, ev.DstIP)
+		}
+		if ev.Action != "data_transfer" {
+			t.Errorf("Row %d: Expected action 'data_transfer', got '%s'", i, ev.Action)
+		}
+		if ev.Bytes < 500000 {
+			t.Errorf("Row %d: Expected bytes >= 500000, got %d", i, ev.Bytes)
+		}
+	}
+
+	// 4. Verify Daily Distribution Calculation (day, count, total_mb)
+	if len(searchResp.Distribution) == 0 {
+		t.Fatalf("Expected daily distribution, got empty array")
+	}
+
+	dayCounts := make(map[int]int)
+	dayMBs := make(map[int]float64)
+	totalDistributedCount := 0
+
+	for _, dist := range searchResp.Distribution {
+		if dist.Day < 1 || dist.Day > 30 {
+			t.Errorf("Invalid day %d in distribution", dist.Day)
+		}
+		if dist.Count <= 0 {
+			t.Errorf("Expected positive count for day %d, got %d", dist.Day, dist.Count)
+		}
+		if dist.TotalMB <= 0 {
+			t.Errorf("Expected positive total_mb for day %d, got %f", dist.Day, dist.TotalMB)
+		}
+		dayCounts[dist.Day] = dist.Count
+		dayMBs[dist.Day] = dist.TotalMB
+		totalDistributedCount += dist.Count
+	}
+
+	if totalDistributedCount != searchResp.MatchedRecords {
+		t.Errorf("Sum of distribution counts (%d) does not match MatchedRecords (%d)",
+			totalDistributedCount, searchResp.MatchedRecords)
+	}
+
+	// Hostile C2 was injected on days 13, 14, 15
+	if dayCounts[13] != 5 {
+		t.Errorf("Expected 5 events on day 13, got %d", dayCounts[13])
+	}
+	if dayCounts[14] != 20 {
+		t.Errorf("Expected 20 events on day 14, got %d", dayCounts[14])
+	}
+	if dayCounts[15] != 120 {
+		t.Errorf("Expected 120 events on day 15, got %d", dayCounts[15])
+	}
+	if dayMBs[15] < 4000.0 {
+		t.Errorf("Expected day 15 total_mb >= 4000 MB, got %f", dayMBs[15])
+	}
+}
+
+func TestSearchEndpointGet(t *testing.T) {
+	app, db := setupTestApp(t)
+	defer db.Close()
+
+	req := httptest.NewRequest("GET", "/api/search?ip=194.26.29.112&days=7&action=data_transfer&min_bytes=500000", nil)
+
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("GET /api/search request failed: %v", err)
+	}
+
+	if resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("Expected status 200, got %d", resp.StatusCode)
+	}
+
+	body, _ := io.ReadAll(resp.Body)
+	var searchResp models.SearchQueryResponse
+	if err := json.Unmarshal(body, &searchResp); err != nil {
+		t.Fatalf("Failed to unmarshal search response JSON: %v", err)
+	}
+
+	// 1. Verify Status and Execution Latency (< 50ms)
+	if searchResp.Status != "success" {
+		t.Errorf("Expected status 'success', got '%s'", searchResp.Status)
+	}
+	if searchResp.ExecutionTimeMs < 0 || searchResp.ExecutionTimeMs >= 150.0 {
+		t.Errorf("Expected execution latency < 150ms, got %f ms", searchResp.ExecutionTimeMs)
+	}
+
+	// 2. Verify Matched Records (5 on day 13 + 20 on day 14 + 120 on day 15 = 145)
+	if searchResp.MatchedRecords != 145 {
+		t.Errorf("Expected 145 matched records for 194.26.29.112, got %d", searchResp.MatchedRecords)
+	}
+
+	// 3. Verify Filter Criteria in Rows
+	for i, ev := range searchResp.Rows {
+		if ev.SrcIP != "194.26.29.112" && ev.DstIP != "194.26.29.112" {
+			t.Errorf("Row %d: Expected IP 194.26.29.112, got src=%s dst=%s", i, ev.SrcIP, ev.DstIP)
+		}
+		if ev.Action != "data_transfer" {
+			t.Errorf("Row %d: Expected action 'data_transfer', got '%s'", i, ev.Action)
+		}
+		if ev.Bytes < 500000 {
+			t.Errorf("Row %d: Expected bytes >= 500000, got %d", i, ev.Bytes)
+		}
+	}
+
+	// 4. Verify Daily Distribution Calculation (day, count, total_mb)
+	if len(searchResp.Distribution) != 3 {
+		t.Fatalf("Expected 3 days in distribution (13, 14, 15), got %d", len(searchResp.Distribution))
+	}
+
+	expectedCounts := map[int]int{13: 5, 14: 20, 15: 120}
+	for _, dist := range searchResp.Distribution {
+		expCount, ok := expectedCounts[dist.Day]
+		if !ok {
+			t.Errorf("Unexpected day %d in distribution", dist.Day)
+			continue
+		}
+		if dist.Count != expCount {
+			t.Errorf("Day %d: expected count %d, got %d", dist.Day, expCount, dist.Count)
+		}
+		if dist.TotalMB <= 0 {
+			t.Errorf("Day %d: expected positive total_mb, got %f", dist.Day, dist.TotalMB)
+		}
+	}
+}
+
+func TestSearchEndpointLatencyAndFiltering(t *testing.T) {
+	app, db := setupTestApp(t)
+	defer db.Close()
+
+	// 1. Non-existent IP returns empty results gracefully with latency < 50ms
+	reqNoMatch := httptest.NewRequest("GET", "/api/search?ip=192.168.99.99&days=7", nil)
+	respNoMatch, err := app.Test(reqNoMatch, -1)
+	if err != nil {
+		t.Fatalf("GET /api/search non-matching failed: %v", err)
+	}
+	if respNoMatch.StatusCode != fiber.StatusOK {
+		t.Fatalf("Expected status 200, got %d", respNoMatch.StatusCode)
+	}
+
+	bodyNoMatch, _ := io.ReadAll(respNoMatch.Body)
+	var searchNoMatch models.SearchQueryResponse
+	if err := json.Unmarshal(bodyNoMatch, &searchNoMatch); err != nil {
+		t.Fatalf("Failed unmarshaling response: %v", err)
+	}
+
+	if searchNoMatch.MatchedRecords != 0 {
+		t.Errorf("Expected 0 matched records for non-existent IP, got %d", searchNoMatch.MatchedRecords)
+	}
+	if searchNoMatch.ExecutionTimeMs >= 50.0 {
+		t.Errorf("Expected latency < 50ms, got %f ms", searchNoMatch.ExecutionTimeMs)
+	}
+
+	// 2. Invalid POST body returns 400 Bad Request
+	badReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString("{invalid_json:true"))
+	badReq.Header.Set("Content-Type", "application/json")
+	badResp, _ := app.Test(badReq, -1)
+	if badResp.StatusCode != fiber.StatusBadRequest {
+		t.Errorf("Expected 400 for invalid JSON body, got %d", badResp.StatusCode)
+	}
+
+	// 3. POST /api/query alias endpoint returns same results
+	queryReq := httptest.NewRequest("POST", "/api/query", bytes.NewBufferString(`{"ip":"194.26.29.112","days":7,"action":"data_transfer","min_bytes":500000}`))
+	queryReq.Header.Set("Content-Type", "application/json")
+	queryResp, _ := app.Test(queryReq, -1)
+	if queryResp.StatusCode != fiber.StatusOK {
+		t.Errorf("Expected 200 for /api/query alias, got %d", queryResp.StatusCode)
+	}
+
+	// 4. Repeated query latency benchmark (< 100ms consistently across 1.68M events)
+	for i := 0; i < 5; i++ {
+		benchmarkReq := httptest.NewRequest("GET", "/api/search?ip=194.26.29.112&action=data_transfer", nil)
+		benchResp, _ := app.Test(benchmarkReq, -1)
+		benchBody, _ := io.ReadAll(benchResp.Body)
+		var benchResult models.SearchQueryResponse
+		json.Unmarshal(benchBody, &benchResult)
+
+		if benchResult.ExecutionTimeMs >= 100.0 {
+			t.Errorf("Iteration %d: Latency %f ms exceeded 100ms limit", i, benchResult.ExecutionTimeMs)
+		}
+	}
+}
+

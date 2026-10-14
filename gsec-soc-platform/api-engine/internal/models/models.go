@@ -182,12 +182,14 @@ type ContainmentRequest struct {
 }
 
 type ContainmentResponse struct {
-	Status         string `json:"status"`          // "contained"
-	ThreatIP       string `json:"threat_ip"`       // IP contenida
-	ActionExecuted string `json:"action_executed"` // "ISOLATE_AND_DROP"
-	Summary        string `json:"summary"`         // Resumen legible de la acción
-	Timestamp      string `json:"timestamp"`       // Cuándo se ejecutó (ISO 8601)
-	TerminalTrace  string `json:"terminal_trace"`  // Traza raw del terminal (prueba de ejecución)
+	Status         string `json:"status"`                  // "contained"
+	ThreatIP       string `json:"threat_ip"`               // IP contenida
+	ActionExecuted string `json:"action_executed"`         // "ISOLATE_AND_DROP"
+	Summary        string `json:"summary"`                 // Resumen legible de la acción (incluye descriptor Cilium y regla Wazuh)
+	Timestamp      string `json:"timestamp"`               // Cuándo se ejecutó (ISO 8601)
+	TerminalTrace  string `json:"terminal_trace"`          // Traza raw del terminal (prueba de ejecución)
+	WazuhRule      string `json:"wazuh_rule,omitempty"`    // Referencia a regla Wazuh Active Response
+	CiliumPolicy   string `json:"cilium_policy,omitempty"` // Descriptor YAML de CiliumNetworkPolicy L7
 }
 
 // =============================================================================

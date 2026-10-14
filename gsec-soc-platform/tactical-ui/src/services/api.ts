@@ -60,6 +60,8 @@ export interface ContainmentResponse {
   summary: string;
   timestamp: string;
   terminal_trace: string;
+  wazuh_rule?: string;
+  cilium_policy?: string;
 }
 
 // Determinar URL base (relativa para proxy en dev/docker o absoluta en fallback)
