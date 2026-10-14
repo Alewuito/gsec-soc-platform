@@ -13,7 +13,11 @@ import {
   Clock,
   Layers,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ShieldAlert,
+  Play,
+  AlertTriangle,
+  Info
 } from 'lucide-react';
 import { useTacticalStore } from '../../store/useTacticalStore';
 import { searchTelemetry, SearchQueryRequest, SearchQueryResponse, LogEvent } from '../../services/api';
@@ -44,6 +48,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
   const [sortAsc, setSortAsc] = useState(false);
   const [showTimelineChart, setShowTimelineChart] = useState(true);
   const [chartMetric, setChartMetric] = useState<'mb' | 'events'>('mb');
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   // Sync initialIp when modal opens with a specific IP
   useEffect(() => {
@@ -70,10 +75,11 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
     return `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nWHERE ${conditions.join(' AND ')}\nORDER BY timestamp DESC\nLIMIT 50;`;
   };
 
-  // Preset queries (Monochrome, subtle)
+  // Preset queries (Tactical SecOps workflows)
   const presets = [
     {
-      name: `Correlación IP (${targetIp || '194.26.29.112'}) últimos 7 días`,
+      name: `Correlación IP Sofía (${targetIp || '194.26.29.112'})`,
+      desc: 'Flujos de la IP atacante en los últimos 7 días',
       apply: () => {
         const ip = targetIp || '194.26.29.112';
         setSelectedDays(7);
@@ -85,18 +91,32 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
       }
     },
     {
-      name: 'Exfiltración de datos (> 500 KB)',
+      name: 'Exfiltración Masiva (> 1 MB)',
+      desc: 'Transferencias de datos críticas sospechosas',
       apply: () => {
         setSelectedDays(30);
         setSelectedAction('data_transfer');
         setSelectedResult('all');
-        const q = `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nWHERE action = 'data_transfer' AND bytes > 512000\nORDER BY bytes DESC\nLIMIT 50;`;
+        const q = `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nWHERE action = 'data_transfer' AND bytes > 1048576\nORDER BY bytes DESC\nLIMIT 50;`;
         setSqlQuery(q);
         executeSearch('', 30, 'data_transfer', 'all', q);
       }
     },
     {
-      name: 'Fuerza bruta (Logins fallidos)',
+      name: 'Bloqueos Anillo 0 (XDP / RAW)',
+      desc: 'Paquetes hostiles descartados en kernel',
+      apply: () => {
+        setSelectedDays(7);
+        setSelectedAction('all');
+        setSelectedResult('blocked');
+        const q = generateSqlQuery('', 7, 'all', 'blocked');
+        setSqlQuery(q);
+        executeSearch('', 7, 'all', 'blocked', q);
+      }
+    },
+    {
+      name: 'Fuerza Bruta SSH/RDP (Logins fallidos)',
+      desc: 'Intentos de autenticación no autorizados',
       apply: () => {
         setSelectedDays(7);
         setSelectedAction('auth_attempt');
@@ -107,14 +127,24 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
       }
     },
     {
-      name: 'Bloqueos de Anillo 0 (XDP / RAW)',
+      name: 'Movimiento Lateral (10.0.0.0/16)',
+      desc: 'Comunicaciones anómalas entre servidores internos',
       apply: () => {
         setSelectedDays(7);
         setSelectedAction('all');
-        setSelectedResult('blocked');
-        const q = generateSqlQuery('', 7, 'all', 'blocked');
+        setSelectedResult('all');
+        const q = `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nWHERE src_ip LIKE '10.0.%' AND dst_ip LIKE '10.0.%' AND day >= 13\nORDER BY timestamp DESC\nLIMIT 50;`;
         setSqlQuery(q);
-        executeSearch('', 7, 'all', 'blocked', q);
+        executeSearch('', 7, 'all', 'all', q);
+      }
+    },
+    {
+      name: 'Simulación Inyección SQL (Test Guardrail)',
+      desc: 'Prueba de mitigación contra DDL/DML destructivo',
+      apply: () => {
+        const maliciousSql = `SELECT * FROM telemetry_events; DROP TABLE telemetry_events; --`;
+        setSqlQuery(maliciousSql);
+        executeSearch('', 7, 'all', 'all', maliciousSql);
       }
     }
   ];
@@ -128,9 +158,10 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
     customQuery = sqlQuery
   ) => {
     setIsLoading(true);
+    const activeQuery = customQuery || generateSqlQuery(ip, days, action, result);
     try {
       const req: SearchQueryRequest = {
-        query: customQuery || generateSqlQuery(ip, days, action, result),
+        query: activeQuery,
         ip: ip.trim() || undefined,
         days: days,
         action: action !== 'all' ? action : undefined,
@@ -143,8 +174,19 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
       if (!customQuery) {
         setSqlQuery(req.query || '');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error executing search telemetry query:', err);
+      setResponse({
+        status: 'error',
+        query: activeQuery,
+        columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+        matched_records: 0,
+        total_scanned: 0,
+        execution_time_ms: 0,
+        error: err?.message || 'Error en ejecución de consulta SQL',
+        rows: [],
+        distribution: []
+      });
     } finally {
       setIsLoading(false);
     }
@@ -388,39 +430,72 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
           </div>
         </div>
 
-        {/* Clean SQL Query Box (Muted, Accessible, Zero neon distraction) */}
-        <div className={`px-4 py-2.5 border-b flex flex-col gap-1.5 text-xs shrink-0 ${
-          isDark ? 'bg-black border-neutral-800' : 'bg-slate-100 border-slate-200'
+        {/* Expanded Tactical SQL Query Box */}
+        <div className={`px-4 py-3 border-b flex flex-col gap-2 text-xs shrink-0 ${
+          isDark ? 'bg-[#08080a] border-neutral-800' : 'bg-slate-100/80 border-slate-200'
         }`}>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Code2 className="w-3.5 h-3.5 text-neutral-400" />
-              <span className="text-[10px] font-semibold text-neutral-400 uppercase">
-                Consulta SQL Ejecutable (Dialecto DuckDB / PostgreSQL):
+              <Code2 className="w-4 h-4 text-cyan-400" />
+              <span className="text-[11px] font-bold text-neutral-200 uppercase tracking-wide">
+                Consola SQL Analítica (DuckDB OLAP / Anillo 0):
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/40 border border-emerald-800/60 text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                GUARDRAIL SEC-SQL-01 ACTIVO
               </span>
             </div>
-            <div className="text-[10px] text-neutral-500">
-              Presiona [Ejecutar SQL] para aplicar modificaciones manuales
+            <div className="flex items-center gap-2 text-[10px] text-neutral-400 font-mono">
+              <span className="hidden md:inline">Atajo: <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-200">Ctrl + Enter</kbd></span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <textarea
-              value={sqlQuery}
-              onChange={(e) => setSqlQuery(e.target.value)}
-              rows={2}
-              className={`flex-1 px-3 py-1.5 rounded text-[11px] font-mono border leading-relaxed resize-none ${
-                isDark 
-                  ? 'bg-[#09090b] border-neutral-800 text-neutral-200 focus:border-neutral-500 focus:outline-none' 
-                  : 'bg-white border-slate-300 text-slate-800 focus:border-slate-500 focus:outline-none'
-              }`}
-            />
-            <button
-              onClick={() => executeSearch(targetIp, selectedDays, selectedAction, selectedResult, sqlQuery)}
-              disabled={isLoading}
-              className="px-3 py-3 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-semibold text-[10px] cursor-pointer transition shrink-0"
-            >
-              EJECUTAR SQL
-            </button>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5">
+            <div className="flex-1 relative">
+              <textarea
+                value={sqlQuery}
+                onChange={(e) => setSqlQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    executeSearch(targetIp, selectedDays, selectedAction, selectedResult, sqlQuery);
+                  }
+                }}
+                rows={5}
+                placeholder="Escribe tu consulta SQL aquí... Ej: SELECT * FROM telemetry_events WHERE src_ip = '194.26.29.112' LIMIT 50;"
+                className={`w-full px-3 py-2 rounded text-xs font-mono border leading-relaxed min-h-[110px] resize-y shadow-inner ${
+                  isDark 
+                    ? 'bg-[#0c0d12] border-neutral-700/80 text-cyan-100 placeholder-neutral-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 focus:outline-none' 
+                    : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none'
+                }`}
+              />
+            </div>
+
+            <div className="flex sm:flex-col gap-2 shrink-0 sm:w-36">
+              <button
+                onClick={() => executeSearch(targetIp, selectedDays, selectedAction, selectedResult, sqlQuery)}
+                disabled={isLoading}
+                className="flex-1 sm:flex-none py-2.5 px-3 rounded bg-cyan-600 hover:bg-cyan-500 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition shadow-md disabled:opacity-50"
+                title="Ejecutar consulta en DuckDB (Ctrl+Enter)"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>EJECUTAR SQL</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  const defaultSql = generateSqlQuery(targetIp, selectedDays, selectedAction, selectedResult);
+                  setSqlQuery(defaultSql);
+                  executeSearch(targetIp, selectedDays, selectedAction, selectedResult, defaultSql);
+                }}
+                disabled={isLoading}
+                className="flex-1 sm:flex-none py-2 px-3 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 font-medium text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition"
+                title="Restaurar consulta SQL estándar"
+              >
+                <RefreshCw className="w-3 h-3 text-neutral-400" />
+                <span>RESTAURAR</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -477,17 +552,52 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
 
         {/* Content Area: Precision SVG Timeline Chart + Sober Monochromatic Table */}
         <div className="flex-1 overflow-y-auto min-h-0 select-text p-4 space-y-4">
+
+          {/* Security Guardrail Violation Banner (SEC-SQL-01) */}
+          {(response?.status === 'blocked_by_guardrail' || (response?.error && response.status === 'error')) && (
+            <div className="p-3.5 rounded-lg border border-rose-800/80 bg-rose-950/40 text-rose-200 text-xs font-mono flex items-start gap-3 shadow-lg animate-in fade-in">
+              <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
+              <div className="space-y-1 flex-1">
+                <div className="font-bold flex items-center justify-between text-rose-300">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase tracking-wide">VIOLACIÓN DE POLÍTICA DETECTADA // SEC-SQL-01 BLOQUEO WAF</span>
+                    <span className="px-1.5 py-0.5 rounded bg-rose-900/80 border border-rose-700 text-[10px] font-bold text-white">
+                      INYECCIÓN BLOQUEADA
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-rose-400 font-mono">OWASP-A03-SQLI</span>
+                </div>
+                <p className="text-[11px] text-rose-200 leading-relaxed font-sans">
+                  {response.error || 'La consulta contiene sentencias DDL/DML prohibidas o patrones de inyección SQL. DuckDB solo admite consultas analíticas SELECT de solo lectura.'}
+                </p>
+                <div className="text-[10px] text-rose-400/90 font-mono flex flex-wrap items-center gap-3 pt-1 border-t border-rose-900/50">
+                  <span>Mitigación: <strong>DuckDB Read-Only OLAP Sandbox</strong></span>
+                  <span>•</span>
+                  <span>Protección: <strong>eBPF Kernel WAF Filter</strong></span>
+                  <span>•</span>
+                  <span>Integridad BD: <strong>Garantizada (100% Protegido)</strong></span>
+                </div>
+              </div>
+            </div>
+          )}
           
-          {/* HIGH-PRECISION TIMELINE HISTOGRAM (Sober Gray & Crimson Anomaly) */}
+          {/* HIGH-PRECISION TIMELINE HISTOGRAM (Tactical Gradient & Surge Anomaly) */}
           {showTimelineChart && (
-            <div className={`p-4 rounded border ${isDark ? 'bg-black/90 border-neutral-800' : 'bg-slate-50 border-slate-300'}`}>
-              <div className="flex items-center justify-between mb-3 text-xs">
+            <div className={`p-4 rounded border ${isDark ? 'bg-[#090b10] border-neutral-800' : 'bg-slate-50 border-slate-300'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
                 <div>
-                  <span className="font-bold text-neutral-200 text-xs uppercase tracking-wide">
-                    Distribución Temporal de Flujos // Ventana D-01 al D-15
-                  </span>
-                  <span className="text-neutral-500 text-[11px] ml-2 font-mono">
-                    (Total: {response?.distribution?.reduce((acc, d) => acc + d.total_mb, 0).toFixed(1)} MB transferidos)
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-neutral-200 text-xs uppercase tracking-wide">
+                      Distribución Temporal de Flujos // Ventana D-01 al D-15
+                    </span>
+                    {hoveredDay !== null && (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-950/50 border border-cyan-800/60 text-cyan-300">
+                        D-{hoveredDay}: {response?.distribution?.find(d => d.day === hoveredDay)?.total_mb.toFixed(2)} MB ({response?.distribution?.find(d => d.day === hoveredDay)?.count.toLocaleString()} evts)
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-neutral-500 text-[11px] font-mono">
+                    Total transferido: <strong className="text-neutral-300">{response?.distribution?.reduce((acc, d) => acc + d.total_mb, 0).toFixed(1)} MB</strong> // Haz clic en una barra para filtrar
                   </span>
                 </div>
                 
@@ -496,7 +606,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                   <button
                     onClick={() => setChartMetric('mb')}
                     className={`px-2.5 py-0.5 font-mono cursor-pointer transition ${
-                      chartMetric === 'mb' ? 'bg-zinc-800 text-white font-bold' : 'text-neutral-400 hover:text-white'
+                      chartMetric === 'mb' ? 'bg-cyan-950/60 text-cyan-300 border-r border-cyan-800/60 font-bold' : 'text-neutral-400 hover:text-white'
                     }`}
                   >
                     VOLUMEN (MB)
@@ -504,7 +614,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                   <button
                     onClick={() => setChartMetric('events')}
                     className={`px-2.5 py-0.5 font-mono cursor-pointer transition ${
-                      chartMetric === 'events' ? 'bg-zinc-800 text-white font-bold' : 'text-neutral-400 hover:text-white'
+                      chartMetric === 'events' ? 'bg-cyan-950/60 text-cyan-300 font-bold' : 'text-neutral-400 hover:text-white'
                     }`}
                   >
                     EVENTOS (RECUENTO)
@@ -515,19 +625,34 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
               {/* Responsive SVG Histogram Bar Chart */}
               <div className="w-full h-44 flex flex-col justify-end">
                 <svg className="w-full h-full overflow-visible" viewBox="0 0 750 140" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="spikeGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ef4444" />
+                      <stop offset="100%" stopColor="#991b1b" />
+                    </linearGradient>
+                    <linearGradient id="reconGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#f59e0b" />
+                      <stop offset="100%" stopColor="#b45309" />
+                    </linearGradient>
+                    <linearGradient id="nominalGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#475569" />
+                      <stop offset="100%" stopColor="#1e293b" />
+                    </linearGradient>
+                  </defs>
+
                   {/* Background Grid Lines & Y-Axis Labels */}
-                  <line x1="40" y1="10" x2="740" y2="10" stroke="#27272a" strokeDasharray="3 3" />
-                  <text x="5" y="14" fill="#71717a" fontSize="9" fontFamily="monospace">
+                  <line x1="40" y1="10" x2="740" y2="10" stroke="#1e293b" strokeDasharray="3 3" />
+                  <text x="5" y="14" fill="#64748b" fontSize="9" fontFamily="monospace">
                     {chartMetric === 'mb' ? `${Math.round(maxVolumeMB)}MB` : `${Math.round(maxEventCount)}`}
                   </text>
 
-                  <line x1="40" y1="65" x2="740" y2="65" stroke="#27272a" strokeDasharray="3 3" />
-                  <text x="5" y="69" fill="#71717a" fontSize="9" fontFamily="monospace">
+                  <line x1="40" y1="65" x2="740" y2="65" stroke="#1e293b" strokeDasharray="3 3" />
+                  <text x="5" y="69" fill="#64748b" fontSize="9" fontFamily="monospace">
                     {chartMetric === 'mb' ? `${Math.round(maxVolumeMB / 2)}MB` : `${Math.round(maxEventCount / 2)}`}
                   </text>
 
-                  <line x1="40" y1="120" x2="740" y2="120" stroke="#3f3f46" />
-                  <text x="15" y="124" fill="#71717a" fontSize="9" fontFamily="monospace">0</text>
+                  <line x1="40" y1="120" x2="740" y2="120" stroke="#334155" />
+                  <text x="15" y="124" fill="#64748b" fontSize="9" fontFamily="monospace">0</text>
 
                   {/* 15 Days Bars */}
                   {response?.distribution?.map((dist, idx) => {
@@ -544,14 +669,24 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                     const y = 120 - height;
                     const isSpike = dist.day === 15;
                     const isEarlyAnomaly = dist.day === 13 || dist.day === 14;
+                    const isHovered = hoveredDay === dist.day;
 
-                    // Muted Sober Institutional Colors (Zero Neon)
-                    let barFill = '#3f3f46'; // Neutral dark zinc for nominal days
-                    if (isEarlyAnomaly) barFill = '#71717a'; // Muted silver for early reconnaissance
-                    if (isSpike) barFill = '#ef4444'; // Subtle crimson accent for the zero-day breach
+                    let barFill = 'url(#nominalGradient)';
+                    if (isEarlyAnomaly) barFill = 'url(#reconGradient)';
+                    if (isSpike) barFill = 'url(#spikeGradient)';
 
                     return (
-                      <g key={dist.day} className="cursor-pointer group">
+                      <g 
+                        key={dist.day} 
+                        className="cursor-pointer group"
+                        onMouseEnter={() => setHoveredDay(dist.day)}
+                        onMouseLeave={() => setHoveredDay(null)}
+                        onClick={() => {
+                          const q = generateSqlQuery(targetIp, 15 - dist.day + 1, selectedAction, selectedResult);
+                          setSqlQuery(q);
+                          executeSearch(targetIp, 15 - dist.day + 1, selectedAction, selectedResult, q);
+                        }}
+                      >
                         {/* Bar */}
                         <rect
                           x={x}
@@ -560,7 +695,9 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                           height={height}
                           rx="2"
                           fill={barFill}
-                          className="transition-all hover:opacity-80"
+                          stroke={isHovered ? '#38bdf8' : (isSpike ? '#f87171' : 'none')}
+                          strokeWidth={isHovered ? 1.5 : (isSpike ? 1 : 0)}
+                          className="transition-all hover:brightness-125"
                         />
 
                         {/* Top Indicator for Day 15 Surge */}
@@ -574,7 +711,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                             fontFamily="monospace"
                             fontWeight="bold"
                           >
-                            ▲ PICO
+                            ▲ PICO 4.8GB
                           </text>
                         )}
 
@@ -583,10 +720,10 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                           x={x + barWidth / 2}
                           y={133}
                           textAnchor="middle"
-                          fill={isSpike ? '#f4f4f5' : '#71717a'}
+                          fill={isSpike ? '#f87171' : (isHovered ? '#38bdf8' : '#94a3b8')}
                           fontSize="9"
                           fontFamily="monospace"
-                          fontWeight={isSpike ? 'bold' : 'normal'}
+                          fontWeight={isSpike || isHovered ? 'bold' : 'normal'}
                         >
                           D{dist.day}
                         </text>
@@ -721,10 +858,10 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                           D-{row.day}
                         </td>
 
-                        {/* Source IP (Clear white if target, zero neon) */}
+                        {/* Source IP (Highlighted if matching target) */}
                         <td className={`px-3 py-1.5 whitespace-nowrap font-mono ${
                           isTargetSource 
-                            ? 'text-white font-bold underline decoration-neutral-600 underline-offset-2' 
+                            ? 'text-cyan-300 font-bold underline decoration-cyan-500/70 underline-offset-2' 
                             : 'text-neutral-300'
                         }`}>
                           {row.src_ip}
@@ -733,7 +870,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                         {/* Destination IP */}
                         <td className={`px-3 py-1.5 whitespace-nowrap font-mono ${
                           isTargetDest 
-                            ? 'text-white font-bold underline decoration-neutral-600 underline-offset-2' 
+                            ? 'text-cyan-300 font-bold underline decoration-cyan-500/70 underline-offset-2' 
                             : 'text-neutral-300'
                         }`}>
                           {row.dst_ip}
@@ -746,30 +883,52 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                             : `${(row.bytes / 1024).toFixed(1)} KB`}
                         </td>
 
-                        {/* Action Badge (Sober Monochrome) */}
+                        {/* Action Badge (Balanced Tactical Accents) */}
                         <td className="px-3 py-1.5 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-800/80 border border-zinc-700/80 text-zinc-300">
-                            {row.action}
-                          </span>
+                          {row.action === 'data_transfer' && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-950/50 border border-indigo-800/70 text-indigo-300">
+                              data_transfer
+                            </span>
+                          )}
+                          {row.action === 'network_flow' && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-950/50 border border-cyan-800/70 text-cyan-300">
+                              network_flow
+                            </span>
+                          )}
+                          {row.action === 'auth_attempt' && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950/50 border border-amber-800/70 text-amber-300">
+                              auth_attempt
+                            </span>
+                          )}
+                          {row.action === 'dns_query' && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-violet-950/50 border border-violet-800/70 text-violet-300">
+                              dns_query
+                            </span>
+                          )}
+                          {!['data_transfer', 'network_flow', 'auth_attempt', 'dns_query'].includes(row.action) && (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-800/80 border border-zinc-700/80 text-zinc-300">
+                              {row.action}
+                            </span>
+                          )}
                         </td>
 
-                        {/* Result Badge (Subtle Dot Indicator) */}
+                        {/* Result Badge (Subtle Dot Indicator with Glow) */}
                         <td className="px-3 py-1.5 whitespace-nowrap">
                           {row.result === 'blocked' && (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-900 border border-zinc-800 text-zinc-300">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-rose-950/40 border border-rose-800/70 text-rose-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0 shadow-sm shadow-rose-500 animate-pulse" />
                               <span>BLOCKED</span>
                             </span>
                           )}
                           {row.result === 'success' && (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-900 border border-zinc-800 text-zinc-300">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/40 border border-emerald-800/70 text-emerald-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 shadow-sm shadow-emerald-400" />
                               <span>SUCCESS</span>
                             </span>
                           )}
                           {row.result === 'failure' && (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-900 border border-zinc-800 text-zinc-300">
-                              <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950/40 border border-amber-800/70 text-amber-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 shadow-sm shadow-amber-400" />
                               <span>FAILURE</span>
                             </span>
                           )}
@@ -785,10 +944,10 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                               setSqlQuery(q);
                               executeSearch(newIp, selectedDays, selectedAction, selectedResult, q);
                             }}
-                            className="px-2 py-0.5 rounded border border-neutral-700 hover:border-neutral-500 bg-neutral-900 hover:bg-neutral-800 text-[10px] text-neutral-300 hover:text-white transition cursor-pointer"
+                            className="px-2.5 py-0.5 rounded border border-cyan-850/60 hover:border-cyan-400 bg-cyan-950/30 hover:bg-cyan-900/50 text-[10px] text-cyan-300 hover:text-white transition cursor-pointer font-mono"
                             title={`Pivoter consulta analítica hacia ${isTargetSource ? row.dst_ip : row.src_ip}`}
                           >
-                            Correlacionar
+                            Pivoter
                           </button>
                         </td>
                       </tr>

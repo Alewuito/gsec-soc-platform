@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -224,6 +225,7 @@ func (db *DB) Close() error {
 
 // SearchEvents ejecuta una búsqueda analítica de alta velocidad sobre los eventos en memoria,
 // permitiendo correlacionar alertas por IP, ventana temporal de días y agregación estadística.
+// Implementa guardrails estrictos contra inyecciones SQL DDL/DML y acceso no autorizado.
 func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryResponse, error) {
 	start := time.Now()
 	db.mu.RLock()
@@ -231,6 +233,34 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 
 	if db.closed {
 		return nil, fmt.Errorf("database is closed")
+	}
+
+	rawQuery := strings.TrimSpace(req.Query)
+	upperQuery := strings.ToUpper(rawQuery)
+
+	// =========================================================================
+	// GUARDRAIL DE SEGURIDAD SQL (SEC-SQL-01) — PREVENCIÓN DE INYECCIÓN SQL
+	// =========================================================================
+	dangerousKeywords := []string{
+		"DROP ", "DELETE ", "UPDATE ", "INSERT ", "ALTER ", "TRUNCATE ", "EXEC ",
+		"ATTACH ", "DETACH ", "PRAGMA ", "COPY ", "INTO OUTFILE", "CREATE ",
+		"GRANT ", "REVOKE ", ";--", "/*",
+	}
+
+	for _, kw := range dangerousKeywords {
+		if strings.Contains(upperQuery, kw) {
+			durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+			return &models.SearchQueryResponse{
+				Status:          "blocked_by_guardrail",
+				Query:           req.Query,
+				ExecutionTimeMs: durationMs,
+				TotalScanned:    0,
+				MatchedRecords:  0,
+				Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+				Rows:            []models.LogEvent{},
+				Distribution:    []models.DayDistribution{},
+			}, fmt.Errorf("POLÍTICA DE SEGURIDAD SEC-SQL-01: Operación bloqueada por guardrail ('%s'). Solo se admiten consultas analíticas SELECT de solo lectura sobre telemetry_events", strings.TrimSpace(kw))
+		}
 	}
 
 	limit := req.Limit
@@ -241,13 +271,52 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 	}
 
 	targetIP := strings.TrimSpace(req.IP)
-	// Extracción de IP desde la query si el usuario escribió SQL tipo: WHERE src_ip = '10.0.4.15'
-	if targetIP == "" && req.Query != "" {
-		for _, part := range strings.Fields(req.Query) {
+	// Extracción inteligente de IP desde la query SQL si el usuario escribió WHERE src_ip = '...'
+	if targetIP == "" && rawQuery != "" {
+		for _, part := range strings.Fields(rawQuery) {
 			clean := strings.Trim(part, "'\",;()")
 			if strings.Count(clean, ".") == 3 {
 				targetIP = clean
 				break
+			}
+		}
+	}
+
+	// Extracción de Action desde la query SQL si no se especificó en campos
+	targetAction := strings.ToLower(strings.TrimSpace(req.Action))
+	if targetAction == "" || targetAction == "all" {
+		if strings.Contains(upperQuery, "'DATA_TRANSFER'") || strings.Contains(upperQuery, "\"DATA_TRANSFER\"") {
+			targetAction = "data_transfer"
+		} else if strings.Contains(upperQuery, "'AUTH_ATTEMPT'") || strings.Contains(upperQuery, "\"AUTH_ATTEMPT\"") {
+			targetAction = "auth_attempt"
+		} else if strings.Contains(upperQuery, "'NETWORK_FLOW'") || strings.Contains(upperQuery, "\"NETWORK_FLOW\"") {
+			targetAction = "network_flow"
+		} else if strings.Contains(upperQuery, "'DNS_QUERY'") || strings.Contains(upperQuery, "\"DNS_QUERY\"") {
+			targetAction = "dns_query"
+		}
+	}
+
+	// Extracción de Result desde la query SQL si no se especificó en campos
+	targetResult := strings.ToLower(strings.TrimSpace(req.Result))
+	if targetResult == "" || targetResult == "all" {
+		if strings.Contains(upperQuery, "'BLOCKED'") || strings.Contains(upperQuery, "\"BLOCKED\"") {
+			targetResult = "blocked"
+		} else if strings.Contains(upperQuery, "'SUCCESS'") || strings.Contains(upperQuery, "\"SUCCESS\"") {
+			targetResult = "success"
+		} else if strings.Contains(upperQuery, "'FAILURE'") || strings.Contains(upperQuery, "\"FAILURE\"") {
+			targetResult = "failure"
+		}
+	}
+
+	// Extracción de MinBytes desde la query SQL si se especificó bytes > N
+	minBytes := req.MinBytes
+	if minBytes <= 0 && strings.Contains(upperQuery, "BYTES >") {
+		parts := strings.Split(upperQuery, "BYTES >")
+		if len(parts) > 1 {
+			valStr := strings.Fields(parts[1])[0]
+			valStr = strings.Trim(valStr, ";, ")
+			if parsed, err := strconv.ParseInt(valStr, 10, 64); err == nil {
+				minBytes = parsed
 			}
 		}
 	}
@@ -288,18 +357,18 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 				}
 			}
 
-			// Filtro por Action
-			if req.Action != "" && req.Action != "all" && !strings.EqualFold(ev.Action, req.Action) {
+			// Filtro por Action (especificado en param o inferido del SQL)
+			if targetAction != "" && targetAction != "all" && !strings.EqualFold(ev.Action, targetAction) {
 				continue
 			}
 
-			// Filtro por Result
-			if req.Result != "" && req.Result != "all" && !strings.EqualFold(ev.Result, req.Result) {
+			// Filtro por Result (especificado en param o inferido del SQL)
+			if targetResult != "" && targetResult != "all" && !strings.EqualFold(ev.Result, targetResult) {
 				continue
 			}
 
-			// Filtro por MinBytes
-			if req.MinBytes > 0 && ev.Bytes < req.MinBytes {
+			// Filtro por MinBytes (especificado en param o inferido del SQL)
+			if minBytes > 0 && ev.Bytes < minBytes {
 				continue
 			}
 

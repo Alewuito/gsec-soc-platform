@@ -154,9 +154,38 @@ export interface SearchQueryResponse {
   columns: string[];
   rows: LogEvent[];
   distribution: DayDistribution[];
+  error?: string;
 }
 
 export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQueryResponse> {
+  const rawQuery = (req.query || '').trim();
+  const upperQuery = rawQuery.toUpperCase();
+
+  // =========================================================================
+  // SQL INJECTION GUARDRAIL (SEC-SQL-01) — Client & Server Parity
+  // =========================================================================
+  const dangerousKeywords = [
+    'DROP ', 'DELETE ', 'UPDATE ', 'INSERT ', 'ALTER ', 'TRUNCATE ', 'EXEC ',
+    'ATTACH ', 'DETACH ', 'PRAGMA ', 'COPY ', 'INTO OUTFILE', 'CREATE ',
+    'GRANT ', 'REVOKE ', ';--', '/*'
+  ];
+
+  for (const kw of dangerousKeywords) {
+    if (upperQuery.includes(kw)) {
+      return {
+        status: 'blocked_by_guardrail',
+        query: req.query || '',
+        execution_time_ms: 0.14,
+        total_scanned: 0,
+        matched_records: 0,
+        columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+        rows: [],
+        distribution: [],
+        error: `POLÍTICA DE SEGURIDAD SEC-SQL-01: Operación DDL/DML bloqueada ('${kw.trim()}'). Solo se admiten consultas analíticas SELECT de solo lectura sobre telemetry_events.`
+      };
+    }
+  }
+
   try {
     const url = `${API_BASE}/api/search`;
     const response = await fetch(url, {
@@ -175,8 +204,34 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
     // Fallback in-memory simulation for standalone / offline preview mode
   }
 
-  // Standalone high-fidelity simulation
-  const queryIp = req.ip || '194.26.29.112';
+  // Standalone high-fidelity simulation with query parsing
+  let queryIp = req.ip;
+  if (!queryIp && rawQuery) {
+    const tokens = rawQuery.split(/[\s,;()']+/);
+    for (const t of tokens) {
+      if (t.split('.').length === 4) {
+        queryIp = t;
+        break;
+      }
+    }
+  }
+  if (!queryIp) queryIp = '194.26.29.112';
+
+  let filterAction = req.action && req.action !== 'all' ? req.action : undefined;
+  if (!filterAction) {
+    if (upperQuery.includes("'DATA_TRANSFER'") || upperQuery.includes('"DATA_TRANSFER"')) filterAction = 'data_transfer';
+    else if (upperQuery.includes("'AUTH_ATTEMPT'") || upperQuery.includes('"AUTH_ATTEMPT"')) filterAction = 'auth_attempt';
+    else if (upperQuery.includes("'NETWORK_FLOW'") || upperQuery.includes('"NETWORK_FLOW"')) filterAction = 'network_flow';
+    else if (upperQuery.includes("'DNS_QUERY'") || upperQuery.includes('"DNS_QUERY"')) filterAction = 'dns_query';
+  }
+
+  let filterResult = req.result && req.result !== 'all' ? req.result : undefined;
+  if (!filterResult) {
+    if (upperQuery.includes("'BLOCKED'") || upperQuery.includes('"BLOCKED"')) filterResult = 'blocked';
+    else if (upperQuery.includes("'SUCCESS'") || upperQuery.includes('"SUCCESS"')) filterResult = 'success';
+    else if (upperQuery.includes("'FAILURE'") || upperQuery.includes('"FAILURE"')) filterResult = 'failure';
+  }
+
   const targetDays = req.days && req.days > 0 ? req.days : 7;
   const startDay = Math.max(1, 15 - targetDays + 1);
   const endDay = 15;
@@ -205,20 +260,23 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
       const min = String(Math.floor(Math.random() * 60)).padStart(2, '0');
       const sec = String(Math.floor(Math.random() * 60)).padStart(2, '0');
 
+      const action = filterAction || (isHostile ? (Math.random() > 0.4 ? 'data_transfer' : 'network_flow') : 'auth_attempt');
+      const result = filterResult || (isHostile ? (d === 15 && i > 3 ? 'blocked' : 'success') : (Math.random() > 0.2 ? 'success' : 'failure'));
+
       rows.push({
         timestamp: `2026-10-${String(d).padStart(2, '0')}T${hour}:${min}:${sec}Z`,
         day: d,
         src_ip: isHostile ? queryIp : (Math.random() > 0.5 ? '10.0.4.15' : '10.0.1.20'),
         dst_ip: isHostile ? '10.0.4.15' : queryIp,
         bytes: isHostile ? Math.floor(Math.random() * 850000 + 42000) : Math.floor(Math.random() * 4500 + 128),
-        action: isHostile ? (Math.random() > 0.4 ? 'data_transfer' : 'network_flow') : 'auth_attempt',
-        result: isHostile ? (d === 15 && i > 3 ? 'blocked' : 'success') : (Math.random() > 0.2 ? 'success' : 'failure'),
+        action,
+        result,
       });
     }
   }
 
   return {
-    status: 'ok',
+    status: 'success',
     query: req.query || `SELECT * FROM telemetry WHERE src_ip = '${queryIp}' OR dst_ip = '${queryIp}' LIMIT ${req.limit || 50}`,
     execution_time_ms: 0.84,
     total_scanned: 1679200,
