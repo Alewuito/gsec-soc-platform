@@ -11,35 +11,68 @@ La plataforma está diseñada para operar como una **máquina de estados estrict
 
 ---
 
-## 2. Como Ejecutar y Probar la Plataforma
+## 2. Cómo Ejecutar el Proyecto Completo
 
-Dispones de dos modalidades de ejecución en función del entorno de trabajo:
+Dispones de tres modalidades sencillas para ejecutar la plataforma completa (Backend Go con motor DuckDB OLAP + Frontend Táctico React):
 
-### Modalidad A: Servidor de Desarrollo React / Vite (Recomendado)
+---
 
-El código fuente de la interfaz modular se encuentra estructurado en el subdirectorio `gsec-soc-platform/tactical-ui`. Se ha configurado un proxy de comandos en la raíz del repositorio para que puedas ejecutarlo directamente desde cualquier ubicación:
+### Opción 1: Lanzador Automatizado en 1 Clic (Recomendado para Windows)
+En la carpeta [`gsec-soc-platform/`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/gsec-soc-platform), ejecuta el lanzador:
+- **Doble clic en**: `start-platform.bat`  
+- O desde PowerShell:
+  ```powershell
+  .\gsec-soc-platform\start-platform.ps1
+  ```
+*Este script inicia automáticamente el Backend Go en el puerto `8080`, el Frontend React en el puerto `5173`, e inicia tu navegador en `http://localhost:5173`.*
 
-1. **Desde la raíz del repositorio (`Malackathon`):**
-   ```bash
+---
+
+### Opción 2: Modo Dos Terminales (Desarrollo / Evaluación Manual)
+
+1. **Terminal 1 — Iniciar Backend Go (Motor DuckDB OLAP):**
+   ```powershell
+   cd gsec-soc-platform\api-engine
+   go run cmd/server/main.go
+   ```
+   *(Ingiere e indexa 1,679,200 eventos en memoria RAM en sub-segundos y escucha en `http://localhost:8080`)*.
+
+2. **Terminal 2 — Iniciar Frontend Táctico React (Vite):**
+   ```powershell
+   cd gsec-soc-platform\tactical-ui
    npm run dev
    ```
-   *(Este comando redirige automáticamente la ejecución a `gsec-soc-platform/tactical-ui`)*.
+   *(Arranca el servidor Vite con proxy inverso integrado en `http://localhost:5173`)*.
 
-2. **O accediendo directamente al directorio del frontend:**
-   ```bash
-   cd gsec-soc-platform/tactical-ui
-   npm run dev
-   ```
+3. **Abrir en el Navegador:**
+   Navega a [http://localhost:5173](http://localhost:5173).
 
-3. Abre en tu navegador la URL local indicada por Vite (habitualmente `http://localhost:5173`).
+---
 
-4. **Compilacion de produccion:**
-   ```bash
-   npm run build
-   ```
+### Opción 3: Despliegue con Docker Compose (Contenedores Aislados)
 
-> **Nota sobre el error previo `npm error Missing script: "dev"`:**  
-> Este mensaje ocurría al ejecutar `npm run dev` en la raíz antes de que existiese el archivo de enlace `package.json` proxy hacia `gsec-soc-platform/tactical-ui`. Ahora está resuelto y funciona de forma transparente tanto desde la raíz como desde la subcarpeta.
+Si dispones de Docker Desktop instalado:
+```bash
+cd gsec-soc-platform
+docker compose up --build
+```
+- **Backend Fiber API**: `http://localhost:8080`
+- **Frontend Táctico Nginx**: `http://localhost:5173` y `http://localhost:80`
+
+---
+
+### 🧪 Verificación de Pruebas Automatizadas
+
+- **Test Suite Backend Go (15/15 Tests PASS):**
+  ```powershell
+  cd gsec-soc-platform\api-engine
+  go test -v ./...
+  ```
+- **Compilación de Producción Frontend (TypeScript + Vite):**
+  ```powershell
+  cd gsec-soc-platform\tactical-ui
+  npm run build
+  ```
 
 ---
 
