@@ -66,6 +66,24 @@ func main() {
 		AllowMethods: "GET, POST, OPTIONS",
 	}))
 
+	// Ruta raíz informativa para navegadores y chequeos
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"platform":       "GSEC SOC Incident Response API Engine",
+			"status":         "operational",
+			"engine":         "DuckDB In-Memory OLAP (1,679,200 events indexed)",
+			"frontend_ui":    "http://localhost:5173",
+			"version":        "1.0.0",
+			"available_endpoints": []string{
+				"GET  /health",
+				"GET  /api/telemetry?day={1-30}",
+				"GET  /api/topology?day={1-30}",
+				"POST /api/search (DuckDB SQL Hunting)",
+				"POST /api/containment (Active Defense eBPF)",
+			},
+		})
+	})
+
 	// Endpoint de diagnóstico
 	app.Get("/health", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
