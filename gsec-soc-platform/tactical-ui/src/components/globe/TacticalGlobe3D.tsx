@@ -1,36 +1,58 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Globe, { GlobeMethods } from 'react-globe.gl';
-import { BookOpen, Radio, Crosshair } from 'lucide-react';
+import { BookOpen, Radio, Crosshair, ShieldCheck, ShieldAlert, Globe2 } from 'lucide-react';
 import { useTacticalStore } from '../../store/useTacticalStore';
+import worldGeoJson from '../../data/world.json';
 
 interface TacticalGlobe3DProps {
   isDetailView?: boolean;
 }
+
+const COUNTRY_NAME_TO_ISO3: Record<string, string> = {
+  'españa': 'ESP',
+  'espana': 'ESP',
+  'spain': 'ESP',
+  'mexico': 'MEX',
+  'méxico': 'MEX',
+  'bulgaria': 'BGR',
+  'singapur': 'SGP',
+  'singapore': 'SGP',
+  'brasil': 'BRA',
+  'brazil': 'BRA',
+  'estados unidos': 'USA',
+  'united states of america': 'USA',
+  'usa': 'USA',
+  'japon': 'JPN',
+  'japón': 'JPN',
+  'japan': 'JPN',
+  'alemania': 'DEU',
+  'germany': 'DEU',
+  'australia': 'AUS',
+  'india': 'IND',
+  'sudafrica': 'ZAF',
+  'sudáfrica': 'ZAF',
+  'south africa': 'ZAF',
+  'emiratos arabes unidos': 'ARE',
+  'emiratos árabes unidos': 'ARE',
+  'united arab emirates': 'ARE',
+  'corea del sur': 'KOR',
+  'south korea': 'KOR',
+  'china': 'CHN',
+  'rusia': 'RUS',
+  'russia': 'RUS',
+};
 
 export const TacticalGlobe3D = ({ isDetailView = false }: TacticalGlobe3DProps) => {
   const { incidents, selectedIncidentId, selectIncident, openResolvedDossier, openDeepDossier, theme } = useTacticalStore();
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [countries, setCountries] = useState<any[]>([]);
+  // Synchronous, instant load of all 177 sovereign country boundaries from world.json
+  const countries = useMemo(() => (worldGeoJson as any)?.features || [], []);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({
     width: typeof window !== 'undefined' ? window.innerWidth : 1200,
     height: typeof window !== 'undefined' ? window.innerHeight - 48 : 800,
   });
-
-  // Load World Countries GeoJSON for crisp continent boundaries
-  useEffect(() => {
-    fetch('/ne_110m_admin_0_countries.geojson')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.features) {
-          setCountries(data.features);
-        }
-      })
-      .catch((err) => {
-        console.warn('Fallback to local textures:', err);
-      });
-  }, []);
 
   // Measure container dimensions for massive, edge-to-edge rendering
   useEffect(() => {
@@ -59,6 +81,40 @@ export const TacticalGlobe3D = ({ isDetailView = false }: TacticalGlobe3DProps) 
     () => incidents.find((i) => i.id === selectedIncidentId),
     [incidents, selectedIncidentId]
   );
+
+  // Helper to resolve feature's ISO3 identifier
+  const getFeatureIso = (feat: any): string => {
+    const p = feat?.properties;
+    if (!p) return '';
+    const iso = p.ISO_A3 || p.ADM0_A3 || '';
+    if (iso && iso !== '-99') return iso.toUpperCase();
+    const name = (p.NAME || p.ADMIN || '').toLowerCase();
+    return (COUNTRY_NAME_TO_ISO3[name] || '').toUpperCase();
+  };
+
+  // Map of hostile countries from incidents
+  const threatIsoMap = useMemo(() => {
+    const map = new Map<string, (typeof incidents)[0]>();
+    incidents.forEach((inc) => {
+      const clean = inc.sourceCountry.trim().toLowerCase();
+      const iso = COUNTRY_NAME_TO_ISO3[clean] || clean;
+      map.set(iso.toUpperCase(), inc);
+    });
+    return map;
+  }, [incidents]);
+
+  const selectedThreatIso = useMemo(() => {
+    if (!selectedIncident) return null;
+    const clean = selectedIncident.sourceCountry.trim().toLowerCase();
+    return (COUNTRY_NAME_TO_ISO3[clean] || clean).toUpperCase();
+  }, [selectedIncident]);
+
+  const selectedTargetIso = useMemo(() => {
+    if (!selectedIncident) return null;
+    if (selectedIncident.targetScope === 'REGIONAL_MX') return 'MEX';
+    if (selectedIncident.targetScope === 'NACIONAL_ES') return 'ESP';
+    return null;
+  }, [selectedIncident]);
 
   // Points data: Malaga HQ (Defended) + Threat Origins + Victim Targets
   const pointsData = useMemo(() => {
@@ -265,12 +321,126 @@ export const TacticalGlobe3D = ({ isDetailView = false }: TacticalGlobe3DProps) 
         atmosphereColor={atmosphereColor}
         atmosphereAltitude={0.14}
         
-        // High-contrast continent polygons
+        // Sovereign country divisions & Tactical threat highlighting
         polygonsData={countries}
-        polygonCapColor={() => continentColor}
-        polygonSideColor={() => (isDark ? '#0f172a' : '#e2e8f0')}
-        polygonStrokeColor={() => continentBorder}
-        polygonAltitude={0.008}
+        polygonsTransitionDuration={350}
+        polygonCapColor={(feat: any) => {
+          const iso = getFeatureIso(feat);
+          // 1. España (Sede Central Málaga ETSII UMA - Defendida)
+          if (iso === 'ESP') {
+            return isDark ? 'rgba(16, 185, 129, 0.45)' : 'rgba(16, 185, 129, 0.38)';
+          }
+
+          // 2. Origen hostil del incidente seleccionado
+          if (selectedThreatIso && iso === selectedThreatIso) {
+            if (selectedIncident?.quarantineStatus === 'CONTAINED') {
+              return 'rgba(34, 197, 94, 0.48)';
+            }
+            return isDark ? 'rgba(239, 68, 68, 0.62)' : 'rgba(239, 68, 68, 0.52)';
+          }
+
+          // 3. Activo objetivo bajo asedio
+          if (isDetailView && selectedTargetIso && iso === selectedTargetIso) {
+            return isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(14, 165, 233, 0.40)';
+          }
+
+          // 4. Modo Global: Cualquier país origen de amenaza activa
+          if (!isDetailView && threatIsoMap.has(iso)) {
+            const inc = threatIsoMap.get(iso)!;
+            if (inc.quarantineStatus === 'CONTAINED') {
+              return 'rgba(34, 197, 94, 0.35)';
+            }
+            return isDark ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.38)';
+          }
+
+          // 5. Países nominales: división cartográfica nítida
+          return isDark ? 'rgba(30, 41, 59, 0.50)' : 'rgba(241, 245, 249, 0.70)';
+        }}
+        polygonSideColor={(feat: any) => {
+          const iso = getFeatureIso(feat);
+          if (iso === 'ESP') return isDark ? 'rgba(5, 150, 105, 0.6)' : 'rgba(5, 150, 105, 0.4)';
+          if (selectedThreatIso && iso === selectedThreatIso) return 'rgba(185, 28, 28, 0.6)';
+          if (threatIsoMap.has(iso)) return 'rgba(185, 28, 28, 0.5)';
+          return isDark ? 'rgba(15, 23, 42, 0.4)' : 'rgba(203, 213, 225, 0.4)';
+        }}
+        polygonStrokeColor={(feat: any) => {
+          const iso = getFeatureIso(feat);
+          if (iso === 'ESP') return '#10b981';
+          if (selectedThreatIso && iso === selectedThreatIso) {
+            return selectedIncident?.quarantineStatus === 'CONTAINED' ? '#22c55e' : '#ef4444';
+          }
+          if (isDetailView && selectedTargetIso && iso === selectedTargetIso) {
+            return '#38bdf8';
+          }
+          if (!isDetailView && threatIsoMap.has(iso)) {
+            const inc = threatIsoMap.get(iso)!;
+            return inc.quarantineStatus === 'CONTAINED' ? '#22c55e' : '#ef4444';
+          }
+          return isDark ? 'rgba(56, 189, 248, 0.48)' : 'rgba(100, 116, 139, 0.65)';
+        }}
+        polygonAltitude={(feat: any) => {
+          const iso = getFeatureIso(feat);
+          if (selectedThreatIso && iso === selectedThreatIso) return 0.024;
+          if (iso === 'ESP') return 0.018;
+          if (isDetailView && selectedTargetIso && iso === selectedTargetIso) return 0.015;
+          if (!isDetailView && threatIsoMap.has(iso)) return 0.014;
+          return 0.007;
+        }}
+        polygonLabel={(d: any) => {
+          const p = d?.properties || {};
+          const iso = getFeatureIso(d);
+          const name = p.NAME || p.ADMIN || 'Territorio';
+          const isMalaga = iso === 'ESP';
+          const inc = threatIsoMap.get(iso);
+          const isThreat = Boolean(inc);
+          const isTarget = isDetailView && iso === selectedTargetIso;
+
+          return `
+            <div style="background: rgba(9, 9, 11, 0.94); border: 1px solid ${
+              isThreat ? '#ef4444' : isMalaga ? '#10b981' : isTarget ? '#38bdf8' : '#3f3f46'
+            }; padding: 6px 10px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #f4f4f5; box-shadow: 0 4px 16px rgba(0,0,0,0.6); pointer-events: none; max-width: 290px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px;">
+                <span style="font-weight: bold; color: ${
+                  isThreat ? '#f87171' : isMalaga ? '#34d399' : isTarget ? '#38bdf8' : '#e4e4e7'
+                };">${name.toUpperCase()}</span>
+                <span style="font-size: 9px; padding: 1px 4px; border-radius: 3px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);">${iso}</span>
+              </div>
+              ${
+                isMalaga
+                  ? '<div style="color: #34d399; font-size: 10px; font-weight: 600;">🛡️ SEDE CENTRAL DEFENDIDA (MALAGA HQ)</div>'
+                  : ''
+              }
+              ${
+                isThreat && inc
+                  ? `<div style="color: #ef4444; font-size: 10px; font-weight: 600;">⚠️ VECTOR DE AMENAZA: ${inc.id}</div>
+                     <div style="color: #a1a1aa; font-size: 9px; margin-top: 2px;">${inc.name} (${inc.cveId})</div>
+                     <div style="color: ${inc.quarantineStatus === 'CONTAINED' ? '#22c55e' : '#f59e0b'}; font-size: 9px; margin-top: 1px;">ESTADO: ${inc.quarantineStatus} (Clic para inspección)</div>`
+                  : ''
+              }
+              ${
+                isTarget
+                  ? '<div style="color: #38bdf8; font-size: 10px; font-weight: 600;">🎯 OBJETIVO DE LA CAMPAÑA HOSTIL</div>'
+                  : ''
+              }
+              ${
+                !isMalaga && !isThreat && !isTarget
+                  ? '<div style="color: #71717a; font-size: 9px;">NACIÓN NOMINAL // SIN ACTIVIDAD HOSTIL DETECTADA</div>'
+                  : ''
+              }
+            </div>
+          `;
+        }}
+        onPolygonClick={(d: any) => {
+          const iso = getFeatureIso(d);
+          const inc = threatIsoMap.get(iso);
+          if (inc) {
+            if (inc.quarantineStatus === 'CONTAINED') {
+              openResolvedDossier(inc.id);
+            } else {
+              selectIncident(inc.id);
+            }
+          }
+        }}
 
         // Threat Points, Target Assets & Malaga HQ
         pointsData={pointsData}
@@ -305,7 +475,31 @@ export const TacticalGlobe3D = ({ isDetailView = false }: TacticalGlobe3DProps) 
         ringRepeatPeriod="repeatPeriod"
       />
 
-
+      {/* Cartografía Táctica: Leyenda de División de Países Resaltados */}
+      <div
+        className={`absolute bottom-3 left-3 pointer-events-none p-2.5 rounded-lg border font-mono text-[10px] space-y-1 backdrop-blur-md shadow-md ${
+          isDark
+            ? 'bg-[#09090b]/85 border-neutral-800 text-neutral-300'
+            : 'bg-white/90 border-slate-300 text-slate-800 shadow-sm'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 font-bold text-[11px] mb-1">
+          <Globe2 className="w-3.5 h-3.5 text-cyan-500" />
+          <span>DIVISIÓN SOBERANA // PAÍSES RESALTADOS</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30" />
+          <span>ESPAÑA (MÁLAGA HQ) — PERÍMETRO DEFENDIDO</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/30" />
+          <span>ORÍGENES HOSTILES — {threatIsoMap.size} NACIONES IDENTIFICADAS</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-sm border border-cyan-400/80 bg-slate-800/40" />
+          <span>177 LÍMITES FRONTERIZOS SOBERANOS</span>
+        </div>
+      </div>
 
       {/* Orbit & Navigation HUD Hint */}
       <div
@@ -317,7 +511,7 @@ export const TacticalGlobe3D = ({ isDetailView = false }: TacticalGlobe3DProps) 
       >
         <div className="flex items-center gap-2">
           <Crosshair className="w-3 h-3 text-cyan-500" />
-          <span>ORBITAL 3D // CLIC EN NODO PARA INSPECCIÓN FORENSE</span>
+          <span>ORBITAL 3D // CLIC EN PAÍS O NODO PARA INSPECCIÓN</span>
         </div>
         <div className="text-[9px] text-neutral-500">REACT-GLOBE.GL // ANILLOS RADAR DE ZONA DE AFECTACIÓN</div>
       </div>
