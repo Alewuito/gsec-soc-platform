@@ -91,6 +91,19 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
       }
     },
     {
+      name: 'Telemetría Global Sin Filtro (Dataset Abierto)',
+      desc: 'Todos los flujos sin restricción de IP, con protección de esquema',
+      apply: () => {
+        setTargetIp('');
+        setSelectedDays(30);
+        setSelectedAction('all');
+        setSelectedResult('all');
+        const q = `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nORDER BY timestamp DESC\nLIMIT 50;`;
+        setSqlQuery(q);
+        executeSearch('', 30, 'all', 'all', q);
+      }
+    },
+    {
       name: 'Exfiltración Masiva (> 1 MB)',
       desc: 'Transferencias de datos críticas sospechosas',
       apply: () => {
@@ -127,24 +140,30 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
       }
     },
     {
-      name: 'Movimiento Lateral (10.0.0.0/16)',
-      desc: 'Comunicaciones anómalas entre servidores internos',
-      apply: () => {
-        setSelectedDays(7);
-        setSelectedAction('all');
-        setSelectedResult('all');
-        const q = `SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nWHERE src_ip LIKE '10.0.%' AND dst_ip LIKE '10.0.%' AND day >= 13\nORDER BY timestamp DESC\nLIMIT 50;`;
-        setSqlQuery(q);
-        executeSearch('', 7, 'all', 'all', q);
-      }
-    },
-    {
       name: 'Simulación Inyección SQL (Test Guardrail)',
-      desc: 'Prueba de mitigación contra DDL/DML destructivo',
+      desc: 'Prueba de mitigación contra DDL/DML destructivo (SEC-SQL-01)',
       apply: () => {
         const maliciousSql = `SELECT * FROM telemetry_events; DROP TABLE telemetry_events; --`;
         setSqlQuery(maliciousSql);
         executeSearch('', 7, 'all', 'all', maliciousSql);
+      }
+    },
+    {
+      name: 'Test Error de Sintaxis (Recuperación)',
+      desc: 'Simula consulta SQL malformada y activa el asistente de corrección',
+      apply: () => {
+        const brokenSql = `SELECT * FROM WHERE AND --`;
+        setSqlQuery(brokenSql);
+        executeSearch('', 7, 'all', 'all', brokenSql);
+      }
+    },
+    {
+      name: 'Test Tabla No Autorizada (Control ACL)',
+      desc: 'Verifica la protección de privacidad sobre tablas de sistema/claves',
+      apply: () => {
+        const aclSql = `SELECT * FROM internal_passwords LIMIT 10;`;
+        setSqlQuery(aclSql);
+        executeSearch('', 7, 'all', 'all', aclSql);
       }
     }
   ];
@@ -155,10 +174,10 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
     days = selectedDays, 
     action = selectedAction, 
     result = selectedResult,
-    customQuery = sqlQuery
+    customQuery?: string
   ) => {
     setIsLoading(true);
-    const activeQuery = customQuery || generateSqlQuery(ip, days, action, result);
+    const activeQuery = customQuery !== undefined ? customQuery : (sqlQuery || generateSqlQuery(ip, days, action, result));
     try {
       const req: SearchQueryRequest = {
         query: activeQuery,
@@ -171,7 +190,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
 
       const res = await searchTelemetry(req);
       setResponse(res);
-      if (!customQuery) {
+      if (customQuery === undefined) {
         setSqlQuery(req.query || '');
       }
     } catch (err: any) {
@@ -554,7 +573,7 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
         <div className="flex-1 overflow-y-auto min-h-0 select-text p-4 space-y-4">
 
           {/* Security Guardrail Violation Banner (SEC-SQL-01) */}
-          {(response?.status === 'blocked_by_guardrail' || (response?.error && response.status === 'error')) && (
+          {response?.status === 'blocked_by_guardrail' && (
             <div className="p-3.5 rounded-lg border border-rose-800/80 bg-rose-950/40 text-rose-200 text-xs font-mono flex items-start gap-3 shadow-lg animate-in fade-in">
               <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
               <div className="space-y-1 flex-1">
@@ -570,12 +589,90 @@ export const AdvancedThreatHuntingModal: React.FC<AdvancedThreatHuntingModalProp
                 <p className="text-[11px] text-rose-200 leading-relaxed font-sans">
                   {response.error || 'La consulta contiene sentencias DDL/DML prohibidas o patrones de inyección SQL. DuckDB solo admite consultas analíticas SELECT de solo lectura.'}
                 </p>
-                <div className="text-[10px] text-rose-400/90 font-mono flex flex-wrap items-center gap-3 pt-1 border-t border-rose-900/50">
-                  <span>Mitigación: <strong>DuckDB Read-Only OLAP Sandbox</strong></span>
-                  <span>•</span>
-                  <span>Protección: <strong>eBPF Kernel WAF Filter</strong></span>
-                  <span>•</span>
-                  <span>Integridad BD: <strong>Garantizada (100% Protegido)</strong></span>
+                <div className="text-[10px] text-rose-400/90 font-mono flex flex-wrap items-center justify-between pt-1 border-t border-rose-900/50">
+                  <div className="flex items-center gap-3">
+                    <span>Mitigación: <strong>DuckDB Read-Only OLAP Sandbox</strong></span>
+                    <span>•</span>
+                    <span>Protección: <strong>eBPF Kernel WAF Filter</strong></span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const def = generateSqlQuery(targetIp || '194.26.29.112', selectedDays, selectedAction, selectedResult);
+                      setSqlQuery(def);
+                      executeSearch(targetIp || '194.26.29.112', selectedDays, selectedAction, selectedResult, def);
+                    }}
+                    className="px-2.5 py-1 rounded bg-rose-900/80 hover:bg-rose-800 border border-rose-600 text-white font-mono text-[10px] font-bold cursor-pointer transition shadow"
+                  >
+                    Restaurar Consulta Segura
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Syntax Error & Empty Query Banner (ERR-SQL) */}
+          {response?.status === 'syntax_error' && (
+            <div className="p-3.5 rounded-lg border border-amber-800/80 bg-amber-950/40 text-amber-200 text-xs font-mono flex items-start gap-3 shadow-lg animate-in fade-in">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 flex-1">
+                <div className="font-bold flex items-center justify-between text-amber-300">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase tracking-wide">ERROR DE SINTAXIS SQL // CORRECCIÓN REQUERIDA</span>
+                    <span className="px-1.5 py-0.5 rounded bg-amber-900/80 border border-amber-700 text-[10px] font-bold text-white">
+                      PARSER ERROR
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-amber-400 font-mono">DUCKDB-DIALECT</span>
+                </div>
+                <p className="text-[11px] text-amber-200 leading-relaxed font-sans">
+                  {response.error || 'La consulta contiene errores de sintaxis (consulta vacía, comillas sin cerrar o cláusula FROM ausente).'}
+                </p>
+                <div className="text-[10px] text-amber-400/90 font-mono flex flex-wrap items-center justify-between pt-1 border-t border-amber-900/50">
+                  <span>Diagnóstico: <strong>Escriba una sentencia válida SELECT ... FROM telemetry_events o haga clic en corregir</strong></span>
+                  <button
+                    onClick={() => {
+                      const def = generateSqlQuery(targetIp || '194.26.29.112', selectedDays, selectedAction, selectedResult);
+                      setSqlQuery(def);
+                      executeSearch(targetIp || '194.26.29.112', selectedDays, selectedAction, selectedResult, def);
+                    }}
+                    className="px-2.5 py-1 rounded bg-amber-900/80 hover:bg-amber-800 border border-amber-600 text-white font-mono text-[10px] font-bold cursor-pointer transition shadow"
+                  >
+                    🛠️ Auto-Corregir Consulta
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Unauthorized Table Banner (SEC-ACL-003) */}
+          {response?.status === 'unauthorized_table' && (
+            <div className="p-3.5 rounded-lg border border-purple-800/80 bg-purple-950/40 text-purple-200 text-xs font-mono flex items-start gap-3 shadow-lg animate-in fade-in">
+              <ShieldAlert className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 flex-1">
+                <div className="font-bold flex items-center justify-between text-purple-300">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase tracking-wide">CONTROL DE ACCESO DE DATOS // TABLA NO AUTORIZADA</span>
+                    <span className="px-1.5 py-0.5 rounded bg-purple-900/80 border border-purple-700 text-[10px] font-bold text-white">
+                      SEC-ACL-003
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-purple-400 font-mono">OPSEC-LEAK-PREVENTION</span>
+                </div>
+                <p className="text-[11px] text-purple-200 leading-relaxed font-sans">
+                  {response.error || 'Acceso restringido a tablas del sistema o privadas. Solo la vista analítica telemetry_events está expuesta.'}
+                </p>
+                <div className="text-[10px] text-purple-400/90 font-mono flex flex-wrap items-center justify-between pt-1 border-t border-purple-900/50">
+                  <span>Aislamiento: <strong>Esquema seguro garantizado (únicamente telemetría autorizada)</strong></span>
+                  <button
+                    onClick={() => {
+                      const def = 'SELECT timestamp, day, src_ip, dst_ip, bytes, action, result\nFROM telemetry_events\nORDER BY timestamp DESC\nLIMIT 50;';
+                      setSqlQuery(def);
+                      executeSearch('', 7, 'all', 'all', def);
+                    }}
+                    className="px-2.5 py-1 rounded bg-purple-900/80 hover:bg-purple-800 border border-purple-600 text-white font-mono text-[10px] font-bold cursor-pointer transition shadow"
+                  >
+                    Redirigir a telemetry_events
+                  </button>
                 </div>
               </div>
             </div>

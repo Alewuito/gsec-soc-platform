@@ -223,7 +223,11 @@ func main() {
 
 		resp, err := db.SearchEvents(req)
 		if err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			if resp != nil {
+				resp.Error = err.Error()
+				return c.Status(fiber.StatusOK).JSON(resp)
+			}
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"error": fmt.Sprintf("search query execution failed: %v", err),
 			})
 		}

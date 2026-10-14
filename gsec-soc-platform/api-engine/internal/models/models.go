@@ -227,5 +227,6 @@ type SearchQueryResponse struct {
 	Columns         []string          `json:"columns"`
 	Rows            []LogEvent        `json:"rows"`
 	Distribution    []DayDistribution `json:"distribution"`
+	Error           string            `json:"error,omitempty"`
 }
 

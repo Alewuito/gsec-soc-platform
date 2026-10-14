@@ -239,7 +239,26 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 	upperQuery := strings.ToUpper(rawQuery)
 
 	// =========================================================================
-	// GUARDRAIL DE SEGURIDAD SQL (SEC-SQL-01) — PREVENCIÓN DE INYECCIÓN SQL
+	// 1. VALIDACIÓN DE CONSULTA VACÍA (ERR-SQL-001)
+	// =========================================================================
+	if rawQuery == "" && strings.TrimSpace(req.IP) == "" && strings.TrimSpace(req.Action) == "" && strings.TrimSpace(req.Result) == "" {
+		durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+		err := fmt.Errorf("ERROR DE SINTAXIS SQL [ERR-SQL-001]: La consulta no puede estar vacía. Ingrese una sentencia analítica SELECT (ej. SELECT * FROM telemetry_events LIMIT 50) o seleccione un preset")
+		return &models.SearchQueryResponse{
+			Status:          "syntax_error",
+			Query:           "",
+			ExecutionTimeMs: durationMs,
+			TotalScanned:    0,
+			MatchedRecords:  0,
+			Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+			Rows:            []models.LogEvent{},
+			Distribution:    []models.DayDistribution{},
+			Error:           err.Error(),
+		}, err
+	}
+
+	// =========================================================================
+	// 2. GUARDRAIL DE SEGURIDAD SQL (SEC-SQL-01) — PREVENCIÓN DE INYECCIÓN SQL
 	// =========================================================================
 	dangerousKeywords := []string{
 		"DROP ", "DELETE ", "UPDATE ", "INSERT ", "ALTER ", "TRUNCATE ", "EXEC ",
@@ -250,6 +269,7 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 	for _, kw := range dangerousKeywords {
 		if strings.Contains(upperQuery, kw) {
 			durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+			err := fmt.Errorf("POLÍTICA DE SEGURIDAD SEC-SQL-01: Operación bloqueada por guardrail ('%s'). Solo se admiten consultas analíticas SELECT de solo lectura sobre telemetry_events", strings.TrimSpace(kw))
 			return &models.SearchQueryResponse{
 				Status:          "blocked_by_guardrail",
 				Query:           req.Query,
@@ -259,11 +279,104 @@ func (db *DB) SearchEvents(req models.SearchQueryRequest) (*models.SearchQueryRe
 				Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
 				Rows:            []models.LogEvent{},
 				Distribution:    []models.DayDistribution{},
-			}, fmt.Errorf("POLÍTICA DE SEGURIDAD SEC-SQL-01: Operación bloqueada por guardrail ('%s'). Solo se admiten consultas analíticas SELECT de solo lectura sobre telemetry_events", strings.TrimSpace(kw))
+				Error:           err.Error(),
+			}, err
+		}
+	}
+
+	// =========================================================================
+	// 3. VALIDACIÓN DE SINTAXIS: COMILLAS SIN CERRAR (ERR-SQL-004)
+	// =========================================================================
+	if rawQuery != "" && (strings.Count(rawQuery, "'")%2 != 0 || strings.Count(rawQuery, "\"")%2 != 0) {
+		durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+		err := fmt.Errorf("ERROR DE SINTAXIS SQL [ERR-SQL-004]: Comillas sin cerrar en la consulta SQL. Verifique los literales de cadena")
+		return &models.SearchQueryResponse{
+			Status:          "syntax_error",
+			Query:           req.Query,
+			ExecutionTimeMs: durationMs,
+			TotalScanned:    0,
+			MatchedRecords:  0,
+			Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+			Rows:            []models.LogEvent{},
+			Distribution:    []models.DayDistribution{},
+			Error:           err.Error(),
+		}, err
+	}
+
+	// =========================================================================
+	// 4. VALIDACIÓN DE PALABRA CLAVE SELECT (ERR-SQL-002)
+	// =========================================================================
+	if rawQuery != "" && !strings.HasPrefix(upperQuery, "SELECT ") && !strings.HasPrefix(upperQuery, "SELECT\n") && !strings.HasPrefix(upperQuery, "SELECT\t") && upperQuery != "SELECT" {
+		durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+		err := fmt.Errorf("ERROR DE SINTAXIS SQL [ERR-SQL-002]: La consulta analítica debe comenzar por la palabra clave 'SELECT' (dialecto DuckDB OLAP)")
+		return &models.SearchQueryResponse{
+			Status:          "syntax_error",
+			Query:           req.Query,
+			ExecutionTimeMs: durationMs,
+			TotalScanned:    0,
+			MatchedRecords:  0,
+			Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+			Rows:            []models.LogEvent{},
+			Distribution:    []models.DayDistribution{},
+			Error:           err.Error(),
+		}, err
+	}
+
+	// =========================================================================
+	// 5. VALIDACIÓN DE OBJETO / TABLA AUTORIZADA (SEC-ACL-003 & ERR-SQL-005)
+	// =========================================================================
+	if rawQuery != "" {
+		if !strings.Contains(upperQuery, "FROM ") && !strings.Contains(upperQuery, "FROM\n") && !strings.Contains(upperQuery, "FROM\t") {
+			durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+			err := fmt.Errorf("ERROR DE SINTAXIS SQL [ERR-SQL-005]: Cláusula FROM ausente. Debe especificar la vista autorizada (FROM telemetry_events)")
+			return &models.SearchQueryResponse{
+				Status:          "syntax_error",
+				Query:           req.Query,
+				ExecutionTimeMs: durationMs,
+				TotalScanned:    0,
+				MatchedRecords:  0,
+				Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+				Rows:            []models.LogEvent{},
+				Distribution:    []models.DayDistribution{},
+				Error:           err.Error(),
+			}, err
+		}
+
+		fromParts := strings.SplitN(upperQuery, "FROM", 2)
+		if len(fromParts) > 1 {
+			fields := strings.Fields(fromParts[1])
+			if len(fields) > 0 {
+				tbl := strings.Trim(fields[0], " ;,()\"\t\n\r")
+				if tbl != "TELEMETRY_EVENTS" && tbl != "TELEMETRY" && tbl != "" {
+					durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+					err := fmt.Errorf("CONTROL DE ACCESO SEC-ACL-003: Acceso denegado a la tabla '%s'. Por directiva de OpSec, únicamente está autorizado consultar la vista analítica 'telemetry_events'", tbl)
+					return &models.SearchQueryResponse{
+						Status:          "unauthorized_table",
+						Query:           req.Query,
+						ExecutionTimeMs: durationMs,
+						TotalScanned:    0,
+						MatchedRecords:  0,
+						Columns:         []string{"timestamp", "day", "src_ip", "dst_ip", "bytes", "action", "result"},
+						Rows:            []models.LogEvent{},
+						Distribution:    []models.DayDistribution{},
+						Error:           err.Error(),
+					}, err
+				}
+			}
 		}
 	}
 
 	limit := req.Limit
+	if limit <= 0 && strings.Contains(upperQuery, "LIMIT ") {
+		parts := strings.Split(upperQuery, "LIMIT ")
+		if len(parts) > 1 {
+			valStr := strings.Fields(parts[1])[0]
+			valStr = strings.Trim(valStr, ";, \t\r\n")
+			if parsed, err := strconv.Atoi(valStr); err == nil && parsed > 0 {
+				limit = parsed
+			}
+		}
+	}
 	if limit <= 0 {
 		limit = 100
 	} else if limit > 1000 {

@@ -162,7 +162,24 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
   const upperQuery = rawQuery.toUpperCase();
 
   // =========================================================================
-  // SQL INJECTION GUARDRAIL (SEC-SQL-01) — Client & Server Parity
+  // 1. VALIDACIÓN DE CONSULTA VACÍA (ERR-SQL-001)
+  // =========================================================================
+  if (!rawQuery && !req.ip && !req.action && !req.result) {
+    return {
+      status: 'syntax_error',
+      query: '',
+      execution_time_ms: 0.1,
+      total_scanned: 0,
+      matched_records: 0,
+      columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+      rows: [],
+      distribution: [],
+      error: 'ERROR DE SINTAXIS SQL [ERR-SQL-001]: La consulta no puede estar vacía. Ingrese una sentencia analítica SELECT (ej. SELECT * FROM telemetry_events LIMIT 50) o seleccione un preset.'
+    };
+  }
+
+  // =========================================================================
+  // 2. SQL INJECTION GUARDRAIL (SEC-SQL-01) — Client & Server Parity
   // =========================================================================
   const dangerousKeywords = [
     'DROP ', 'DELETE ', 'UPDATE ', 'INSERT ', 'ALTER ', 'TRUNCATE ', 'EXEC ',
@@ -186,6 +203,76 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
     }
   }
 
+  // =========================================================================
+  // 3. VALIDACIÓN DE SINTAXIS: COMILLAS SIN CERRAR (ERR-SQL-004)
+  // =========================================================================
+  if (rawQuery && ((rawQuery.match(/'/g) || []).length % 2 !== 0 || (rawQuery.match(/"/g) || []).length % 2 !== 0)) {
+    return {
+      status: 'syntax_error',
+      query: req.query || '',
+      execution_time_ms: 0.1,
+      total_scanned: 0,
+      matched_records: 0,
+      columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+      rows: [],
+      distribution: [],
+      error: 'ERROR DE SINTAXIS SQL [ERR-SQL-004]: Comillas sin cerrar en la consulta SQL. Verifique los literales de cadena.'
+    };
+  }
+
+  // =========================================================================
+  // 4. VALIDACIÓN DE PALABRA CLAVE SELECT (ERR-SQL-002)
+  // =========================================================================
+  if (rawQuery && !upperQuery.startsWith('SELECT ') && !upperQuery.startsWith('SELECT\n') && !upperQuery.startsWith('SELECT\t') && upperQuery !== 'SELECT') {
+    return {
+      status: 'syntax_error',
+      query: req.query || '',
+      execution_time_ms: 0.1,
+      total_scanned: 0,
+      matched_records: 0,
+      columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+      rows: [],
+      distribution: [],
+      error: "ERROR DE SINTAXIS SQL [ERR-SQL-002]: La consulta analítica debe comenzar por la palabra clave 'SELECT' (dialecto DuckDB OLAP)."
+    };
+  }
+
+  // =========================================================================
+  // 5. VALIDACIÓN DE TABLA AUTORIZADA (SEC-ACL-003 & ERR-SQL-005)
+  // =========================================================================
+  if (rawQuery) {
+    if (!upperQuery.includes('FROM ') && !upperQuery.includes('FROM\n') && !upperQuery.includes('FROM\t')) {
+      return {
+        status: 'syntax_error',
+        query: req.query || '',
+        execution_time_ms: 0.1,
+        total_scanned: 0,
+        matched_records: 0,
+        columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+        rows: [],
+        distribution: [],
+        error: 'ERROR DE SINTAXIS SQL [ERR-SQL-005]: Cláusula FROM ausente. Debe especificar la vista autorizada (FROM telemetry_events).'
+      };
+    }
+    const fromParts = upperQuery.split(/FROM[\s\n\t]+/);
+    if (fromParts.length > 1) {
+      const tbl = fromParts[1].trim().split(/[\s,;()]+/)[0];
+      if (tbl !== 'TELEMETRY_EVENTS' && tbl !== 'TELEMETRY' && tbl !== '') {
+        return {
+          status: 'unauthorized_table',
+          query: req.query || '',
+          execution_time_ms: 0.1,
+          total_scanned: 0,
+          matched_records: 0,
+          columns: ['timestamp', 'day', 'src_ip', 'dst_ip', 'bytes', 'action', 'result'],
+          rows: [],
+          distribution: [],
+          error: `CONTROL DE ACCESO SEC-ACL-003: Acceso denegado a la tabla '${tbl}'. Por directiva de OpSec, únicamente está autorizado consultar la vista analítica 'telemetry_events'.`
+        };
+      }
+    }
+  }
+
   try {
     const url = `${API_BASE}/api/search`;
     const response = await fetch(url, {
@@ -206,7 +293,7 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
 
   // Standalone high-fidelity simulation with query parsing
   let queryIp = req.ip;
-  if (!queryIp && rawQuery) {
+  if (!queryIp && rawQuery && upperQuery.includes('WHERE')) {
     const tokens = rawQuery.split(/[\s,;()']+/);
     for (const t of tokens) {
       if (t.split('.').length === 4) {
@@ -215,7 +302,6 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
       }
     }
   }
-  if (!queryIp) queryIp = '194.26.29.112';
 
   let filterAction = req.action && req.action !== 'all' ? req.action : undefined;
   if (!filterAction) {
@@ -254,6 +340,9 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
 
     // Sample rows for table
     const sampleCount = Math.min(6, baseCount);
+    const internalSubnet = ['10.0.1.20', '10.0.4.15', '10.0.2.8', '10.0.9.100'];
+    const externalIps = ['194.26.29.112', '185.220.101.5', '45.154.255.88', '195.123.245.10'];
+
     for (let i = 0; i < sampleCount; i++) {
       const isHostile = isSurge && i % 2 === 0;
       const hour = String(Math.floor(Math.random() * 24)).padStart(2, '0');
@@ -263,11 +352,14 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
       const action = filterAction || (isHostile ? (Math.random() > 0.4 ? 'data_transfer' : 'network_flow') : 'auth_attempt');
       const result = filterResult || (isHostile ? (d === 15 && i > 3 ? 'blocked' : 'success') : (Math.random() > 0.2 ? 'success' : 'failure'));
 
+      const effectiveTarget = queryIp || (isHostile ? '194.26.29.112' : externalIps[i % externalIps.length]);
+      const internalIp = internalSubnet[i % internalSubnet.length];
+
       rows.push({
         timestamp: `2026-10-${String(d).padStart(2, '0')}T${hour}:${min}:${sec}Z`,
         day: d,
-        src_ip: isHostile ? queryIp : (Math.random() > 0.5 ? '10.0.4.15' : '10.0.1.20'),
-        dst_ip: isHostile ? '10.0.4.15' : queryIp,
+        src_ip: isHostile ? effectiveTarget : internalIp,
+        dst_ip: isHostile ? internalIp : effectiveTarget,
         bytes: isHostile ? Math.floor(Math.random() * 850000 + 42000) : Math.floor(Math.random() * 4500 + 128),
         action,
         result,
@@ -277,7 +369,7 @@ export async function searchTelemetry(req: SearchQueryRequest): Promise<SearchQu
 
   return {
     status: 'success',
-    query: req.query || `SELECT * FROM telemetry WHERE src_ip = '${queryIp}' OR dst_ip = '${queryIp}' LIMIT ${req.limit || 50}`,
+    query: req.query || (queryIp ? `SELECT * FROM telemetry_events WHERE src_ip = '${queryIp}' OR dst_ip = '${queryIp}' LIMIT ${req.limit || 50}` : `SELECT * FROM telemetry_events LIMIT ${req.limit || 50}`),
     execution_time_ms: 0.84,
     total_scanned: 1679200,
     matched_records: distribution.reduce((sum, d) => sum + d.count, 0),

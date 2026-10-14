@@ -144,7 +144,11 @@ func setupTestApp(t *testing.T) (*fiber.App, *database.DB) {
 
 		resp, err := db.SearchEvents(req)
 		if err != nil {
-			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			if resp != nil {
+				resp.Error = err.Error()
+				return c.Status(fiber.StatusOK).JSON(resp)
+			}
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"error": fmt.Sprintf("search query execution failed: %v", err),
 			})
 		}
@@ -630,6 +634,102 @@ func TestSearchEndpointLatencyAndFiltering(t *testing.T) {
 
 		if benchResult.ExecutionTimeMs >= 100.0 {
 			t.Errorf("Iteration %d: Latency %f ms exceeded 100ms limit", i, benchResult.ExecutionTimeMs)
+		}
+	}
+}
+
+func TestSearchSQLValidationAndGuardrails(t *testing.T) {
+	app, db := setupTestApp(t)
+	defer db.Close()
+
+	// 1. Empty query returns syntax_error (ERR-SQL-001)
+	emptyReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"   "}`))
+	emptyReq.Header.Set("Content-Type", "application/json")
+	emptyResp, _ := app.Test(emptyReq, -1)
+	emptyBody, _ := io.ReadAll(emptyResp.Body)
+	var emptyRes models.SearchQueryResponse
+	json.Unmarshal(emptyBody, &emptyRes)
+	if emptyRes.Status != "syntax_error" || !strings.Contains(emptyRes.Error, "ERR-SQL-001") {
+		t.Errorf("Expected syntax_error ERR-SQL-001 for empty query, got status=%s err=%s", emptyRes.Status, emptyRes.Error)
+	}
+
+	// 2. Destructive SQL injection blocked by guardrail (SEC-SQL-01)
+	sqliReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"SELECT * FROM telemetry; DROP TABLE telemetry_events; --"}`))
+	sqliReq.Header.Set("Content-Type", "application/json")
+	sqliResp, _ := app.Test(sqliReq, -1)
+	sqliBody, _ := io.ReadAll(sqliResp.Body)
+	var sqliRes models.SearchQueryResponse
+	json.Unmarshal(sqliBody, &sqliRes)
+	if sqliRes.Status != "blocked_by_guardrail" || !strings.Contains(sqliRes.Error, "SEC-SQL-01") {
+		t.Errorf("Expected blocked_by_guardrail for SQL injection, got status=%s err=%s", sqliRes.Status, sqliRes.Error)
+	}
+
+	// 3. Query without SELECT keyword (ERR-SQL-002)
+	nonSelectReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"SHOW TABLES;"}`))
+	nonSelectReq.Header.Set("Content-Type", "application/json")
+	nonSelectResp, _ := app.Test(nonSelectReq, -1)
+	nonSelectBody, _ := io.ReadAll(nonSelectResp.Body)
+	var nonSelectRes models.SearchQueryResponse
+	json.Unmarshal(nonSelectBody, &nonSelectRes)
+	if nonSelectRes.Status != "syntax_error" || !strings.Contains(nonSelectRes.Error, "ERR-SQL-002") {
+		t.Errorf("Expected syntax_error ERR-SQL-002 for SHOW TABLES, got %s err=%s", nonSelectRes.Status, nonSelectRes.Error)
+	}
+
+	// 4. Unauthorized table access blocked (SEC-ACL-003)
+	unauthReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"SELECT * FROM internal_credentials LIMIT 10;"}`))
+	unauthReq.Header.Set("Content-Type", "application/json")
+	unauthResp, _ := app.Test(unauthReq, -1)
+	unauthBody, _ := io.ReadAll(unauthResp.Body)
+	var unauthRes models.SearchQueryResponse
+	json.Unmarshal(unauthBody, &unauthRes)
+	if unauthRes.Status != "unauthorized_table" || !strings.Contains(unauthRes.Error, "SEC-ACL-003") {
+		t.Errorf("Expected unauthorized_table SEC-ACL-003, got status=%s err=%s", unauthRes.Status, unauthRes.Error)
+	}
+
+	// 5. Unclosed quotes syntax error (ERR-SQL-004)
+	quoteReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"SELECT * FROM telemetry_events WHERE src_ip = '194.26.29.112"}`))
+	quoteReq.Header.Set("Content-Type", "application/json")
+	quoteResp, _ := app.Test(quoteReq, -1)
+	quoteBody, _ := io.ReadAll(quoteResp.Body)
+	var quoteRes models.SearchQueryResponse
+	json.Unmarshal(quoteBody, &quoteRes)
+	if quoteRes.Status != "syntax_error" || !strings.Contains(quoteRes.Error, "ERR-SQL-004") {
+		t.Errorf("Expected syntax_error ERR-SQL-004 for unclosed quote, got status=%s err=%s", quoteRes.Status, quoteRes.Error)
+	}
+}
+
+func TestSearchUnfilteredQuerySafety(t *testing.T) {
+	app, db := setupTestApp(t)
+	defer db.Close()
+
+	// Query without WHERE clause (unfiltered)
+	unfilteredReq := httptest.NewRequest("POST", "/api/search", bytes.NewBufferString(`{"query":"SELECT timestamp, day, src_ip, dst_ip, bytes, action, result FROM telemetry_events LIMIT 25;"}`))
+	unfilteredReq.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(unfilteredReq, -1)
+	if err != nil {
+		t.Fatalf("Unfiltered search failed: %v", err)
+	}
+	if resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("Expected status 200, got %d", resp.StatusCode)
+	}
+
+	body, _ := io.ReadAll(resp.Body)
+	var searchRes models.SearchQueryResponse
+	json.Unmarshal(body, &searchRes)
+
+	if searchRes.Status != "success" {
+		t.Errorf("Expected status success for unfiltered telemetry query, got %s", searchRes.Status)
+	}
+	if len(searchRes.Rows) == 0 {
+		t.Errorf("Expected rows returned for unfiltered query, got 0")
+	}
+	if len(searchRes.Rows) > 25 {
+		t.Errorf("Expected <= 25 rows (enforcing LIMIT), got %d", len(searchRes.Rows))
+	}
+	// Verify only authorized columns exist
+	for _, col := range searchRes.Columns {
+		if col != "timestamp" && col != "day" && col != "src_ip" && col != "dst_ip" && col != "bytes" && col != "action" && col != "result" {
+			t.Errorf("Unauthorized column exposed in schema: %s", col)
 		}
 	}
 }
