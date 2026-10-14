@@ -7,8 +7,15 @@ import { IncidentFeedSidebar } from './components/layout/IncidentFeedSidebar';
 import { TopologyGraph } from './components/visuals/TopologyGraph';
 import { SoarSequence } from './components/visuals/SoarSequence';
 import { ReconBot } from './components/agent/ReconBot';
+import { HoneypotDashboardView } from './components/honeypot/HoneypotDashboardView';
+import { KernelTerminalPopoutView } from './components/terminal/KernelTerminalPopoutView';
+import { IncidentScopePanel } from './components/incidents/IncidentScopePanel';
+import { ForensicAuditModal } from './components/incidents/ForensicAuditModal';
+import { ResolvedIncidentDossierModal } from './components/incidents/ResolvedIncidentDossierModal';
+import { DeepForensicDossierModal } from './components/incidents/DeepForensicDossierModal';
+import { AdvancedThreatHuntingModal } from './components/hunting/AdvancedThreatHuntingModal';
 import { useTacticalStore } from './store/useTacticalStore';
-import { User, LogOut, ArrowLeft, Sun, Moon, Globe, Map, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { User, LogOut, ArrowLeft, Sun, Moon, Globe, Map, PanelRightClose, PanelRightOpen, Database } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -58,6 +65,8 @@ export function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(380);
   const [isResizing, setIsResizing] = useState(false);
+  const [isHuntingModalOpen, setIsHuntingModalOpen] = useState(false);
+  const [huntingInitialIp, setHuntingInitialIp] = useState('194.26.29.112');
 
   const startResizing = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -89,6 +98,7 @@ export function App() {
   const { 
     isAuthenticated, 
     currentUser, 
+    login,
     selectedIncidentId, 
     selectIncident, 
     incidents, 
@@ -97,14 +107,103 @@ export function App() {
     toggleTheme,
     macroViewMode,
     setMacroViewMode,
+    activeHoneypotIncidentId,
+    openHoneypotSession,
+    closeHoneypotSession,
+    isAuditModalOpen,
+    auditIncidentId,
+    closeAuditModal,
+    viewingDossierIncidentId,
+    closeResolvedDossier,
+    deepDossierIncidentId,
+    closeDeepDossier,
   } = useTacticalStore();
 
   const isDark = theme === 'dark';
+
+  // Secondary monitor popout mode detection
+  const isPopoutMode = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get('view');
+    return view === 'kernel-terminal' || view === 'honeypot';
+  }, []);
+
+  // Initialize from URL params if opening in a secondary window
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const analystParam = params.get('analyst');
+    const incidentParam = params.get('incidentId');
+    const viewParam = params.get('view');
+
+    if (analystParam && !currentUser) {
+      login(analystParam);
+    } else if (isPopoutMode && !currentUser) {
+      login('OPERADOR-7');
+    }
+
+    if ((viewParam === 'honeypot' || viewParam === 'kernel-terminal') && incidentParam) {
+      selectIncident(incidentParam);
+      if (viewParam === 'honeypot') {
+        openHoneypotSession(incidentParam);
+      }
+    }
+  }, [currentUser, login, selectIncident, openHoneypotSession, isPopoutMode]);
 
   const selectedIncident = useMemo(
     () => incidents.find((i) => i.id === selectedIncidentId),
     [incidents, selectedIncidentId]
   );
+
+  const auditIncident = useMemo(
+    () => incidents.find((i) => i.id === auditIncidentId) || selectedIncident,
+    [incidents, auditIncidentId, selectedIncident]
+  );
+
+  const dossierIncident = useMemo(
+    () => incidents.find((i) => i.id === viewingDossierIncidentId),
+    [incidents, viewingDossierIncidentId]
+  );
+
+  const deepDossierIncident = useMemo(
+    () => incidents.find((i) => i.id === deepDossierIncidentId) || selectedIncident,
+    [incidents, deepDossierIncidentId, selectedIncident]
+  );
+
+  // Dedicated full-screen popout view for secondary monitor (Zero Auth Interruption)
+  if (isPopoutMode) {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const requestedView = params?.get('view') || 'kernel-terminal';
+    const incidentParam = params?.get('incidentId');
+    const popoutIncident = incidents.find((i) => i.id === (incidentParam || activeHoneypotIncidentId || selectedIncidentId)) || incidents[0];
+
+    const handleSwitchView = (newView: 'terminal' | 'honeypot') => {
+      if (typeof window === 'undefined') return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', newView === 'terminal' ? 'kernel-terminal' : 'honeypot');
+      window.location.href = url.toString();
+    };
+
+    return (
+      <div className={`min-h-screen flex flex-col font-sans select-none overflow-x-hidden ${isDark ? 'bg-[#000000] text-neutral-100' : 'bg-[#f8fafc] text-slate-900'}`}>
+        {requestedView === 'honeypot' ? (
+          <HoneypotDashboardView incident={popoutIncident} />
+        ) : (
+          <KernelTerminalPopoutView 
+            incident={popoutIncident}
+            onSwitchView={handleSwitchView}
+          />
+        )}
+        {deepDossierIncidentId && deepDossierIncident && (
+          <DeepForensicDossierModal
+            incident={deepDossierIncident}
+            onClose={closeDeepDossier}
+          />
+        )}
+      </div>
+    );
+  }
 
   // =========================================================================
   // STEP 1: The Login Screen
@@ -152,6 +251,23 @@ export function App() {
               <span className="hidden md:inline">{isSidebarOpen ? 'EXPANDIR MAPA' : 'VER FEED'}</span>
             </button>
           )}
+
+          {/* Advanced Threat Hunting & SQL Correlation Button */}
+          <button
+            onClick={() => {
+              setHuntingInitialIp(selectedIncident?.sourceIp || '194.26.29.112');
+              setIsHuntingModalOpen(true);
+            }}
+            className={`p-1.5 px-2.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 text-[11px] font-bold ${
+              isDark
+                ? 'bg-neutral-900 border-cyan-800 text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300'
+                : 'bg-cyan-50 border-cyan-300 text-cyan-800 hover:bg-cyan-100 shadow-sm'
+            }`}
+            title="Abrir consola de Búsqueda Avanzada y Correlación SQL en DuckDB"
+          >
+            <Database className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">BÚSQUEDA AVANZADA (SQL)</span>
+          </button>
 
           {/* Theme Toggle Button */}
           <button
@@ -322,7 +438,7 @@ export function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.3 }}
-              className={`w-full flex-1 p-4 md:p-6 flex flex-col gap-6 max-w-7xl mx-auto pb-24 transition-colors duration-300 ${
+              className={`w-full flex-1 p-3 sm:p-4 lg:p-6 flex flex-col gap-5 max-w-[1720px] mx-auto pb-24 transition-colors duration-300 ${
                 isDark ? 'bg-[#000000]' : 'bg-[#f8fafc]'
               }`}
             >
@@ -361,57 +477,115 @@ export function App() {
                 </div>
               </div>
 
-              {/* Top Section: The Globe & Intel Chat (Fluid Responsive Grid) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch h-auto lg:h-[480px]">
-                
-                {/* Left/Center: Focused 3D Globe (Properly unclipped & centered) */}
-                <div
-                  className={`lg:col-span-7 h-[360px] sm:h-[420px] lg:h-full rounded-xl border flex flex-col relative overflow-hidden shadow-xl transition-colors duration-300 ${
-                    isDark ? 'bg-[#09090b] border-neutral-800' : 'bg-white border-slate-200'
-                  }`}
-                >
-                  <div
-                    className={`p-3 border-b shrink-0 flex items-center justify-between font-mono text-xs ${
-                      isDark ? 'border-neutral-800/80' : 'border-slate-200'
-                    }`}
-                  >
-                    <span className="font-semibold">
-                      ENFOQUE ORBITAL // {selectedIncident.sourceCountry.toUpperCase()}
-                    </span>
-                    <span className={`text-[10px] ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
-                      IP: {selectedIncident.sourceIp} ({selectedIncident.asn})
-                    </span>
+              {/* Dedicated Full-Screen Honeypot Dashboard vs Standard Incident View */}
+              {activeHoneypotIncidentId === selectedIncident.id ? (
+                <HoneypotDashboardView
+                  incident={selectedIncident}
+                  onClose={() => closeHoneypotSession()}
+                />
+              ) : (
+                <>
+                  {/* Top Section: Lateral Scope Panel (Left), Unobstructed Orbital Globe (Center), ReconBot (Right) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch h-auto lg:h-[500px]">
+                    
+                    {/* Col 1 (3 cols): Incident Scope, Blast Radius & Paper triggers */}
+                    <div className="lg:col-span-3 h-[440px] lg:h-full min-h-0">
+                      <IncidentScopePanel 
+                        incident={selectedIncident} 
+                        onOpenHunting={(ip) => {
+                          setHuntingInitialIp(ip);
+                          setIsHuntingModalOpen(true);
+                        }}
+                      />
+                    </div>
+
+                    {/* Col 2 (5 cols): Focused 3D Globe (100% Unobstructed, zero overlay) */}
+                    <div
+                      className={`lg:col-span-5 h-[380px] lg:h-full rounded-xl border flex flex-col relative overflow-hidden shadow-xl transition-colors duration-300 ${
+                        isDark ? 'bg-[#09090b] border-neutral-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div
+                        className={`p-3 border-b shrink-0 flex items-center justify-between font-mono text-xs ${
+                          isDark ? 'border-neutral-800/80 bg-[#0d1015]' : 'border-slate-200 bg-slate-50'
+                        }`}
+                      >
+                        <span className="font-semibold text-neutral-200">
+                          ENFOQUE ORBITAL // {selectedIncident.sourceCountry.toUpperCase()}
+                        </span>
+                        <span className={`text-[10px] ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
+                          IP: {selectedIncident.sourceIp} ({selectedIncident.asn})
+                        </span>
+                      </div>
+
+                      <div className="flex-1 w-full h-full min-h-0 relative flex items-center justify-center">
+                        <TacticalGlobe3D isDetailView={true} />
+                      </div>
+                    </div>
+
+                    {/* Col 3 (4 cols): Intel & Incident Chat (ReconBot) */}
+                    <div className="lg:col-span-4 h-[460px] lg:h-full flex flex-col min-h-0">
+                      <ReconBot
+                        isMissionActive={false}
+                        targetReached={true}
+                        onStartMission={() => {}}
+                        onResetMission={() => {}}
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex-1 w-full h-full min-h-0 relative flex items-center justify-center">
-                    <TacticalGlobe3D isDetailView={true} />
+                  {/* Bottom Section: Network Topology & Active Defense Motor */}
+                  <div className="space-y-4 pt-2">
+                    {/* 1. Network Topology Graph */}
+                    <TopologyGraph />
+
+                    {/* 2. Active Defense Switch & Resolution Flow */}
+                    <SoarSequence onResolve={() => selectIncident(null)} />
                   </div>
-                </div>
-
-                {/* Right: Intel & Incident Chat (ReconBot) */}
-                <div className="lg:col-span-5 h-[440px] lg:h-full flex flex-col min-h-0">
-                  <ReconBot
-                    isMissionActive={false}
-                    targetReached={true}
-                    onStartMission={() => {}}
-                    onResetMission={() => {}}
-                  />
-                </div>
-              </div>
-
-              {/* Bottom Section: Network Topology & Active Defense Motor */}
-              <div className="space-y-4 pt-2">
-                {/* 1. Network Topology Graph */}
-                <TopologyGraph />
-
-                {/* 2. Active Defense Switch & Resolution Flow */}
-                <SoarSequence onResolve={() => selectIncident(null)} />
-              </div>
+                </>
+              )}
             </motion.div>
           )}
 
         </AnimatePresence>
       </main>
+
+      {/* Step 4 Forensic Audit Modal */}
+      <AnimatePresence>
+        {isAuditModalOpen && auditIncident && (
+          <ForensicAuditModal
+            incident={auditIncident}
+            onClose={closeAuditModal}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Immutable Read-Only Dossier Modal for Resolved Incidents */}
+      <AnimatePresence>
+        {viewingDossierIncidentId && dossierIncident && (
+          <ResolvedIncidentDossierModal
+            incident={dossierIncident}
+            onClose={closeResolvedDossier}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Deep Technical Forensic Dossier (Research Papers, Attack Mechanics & DuckDB Queries) */}
+      <AnimatePresence>
+        {deepDossierIncidentId && deepDossierIncident && (
+          <DeepForensicDossierModal
+            incident={deepDossierIncident}
+            onClose={closeDeepDossier}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Advanced Threat Hunting & SQL Correlation Modal (DuckDB High-Velocity OLAP) */}
+      <AdvancedThreatHuntingModal
+        isOpen={isHuntingModalOpen}
+        onClose={() => setIsHuntingModalOpen(false)}
+        initialIp={huntingInitialIp}
+      />
     </div>
   );
 }
