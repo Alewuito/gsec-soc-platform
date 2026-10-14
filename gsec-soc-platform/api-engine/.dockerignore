@@ -1,0 +1,6 @@
+*.exe
+*.log
+.git
+.gitignore
+data/gsec_telemetry.duckdb
+fw_rules.mock.log

@@ -189,3 +189,41 @@ type ContainmentResponse struct {
 	Timestamp      string `json:"timestamp"`       // Cuándo se ejecutó (ISO 8601)
 	TerminalTrace  string `json:"terminal_trace"`  // Traza raw del terminal (prueba de ejecución)
 }
+
+// =============================================================================
+// 5. REQUEST Y RESPONSE PARA BÚSQUEDA AVANZADA & CORRELACIÓN SQL (DUCKDB OLAP)
+// =============================================================================
+//
+// Permite al analista ejecutar consultas analíticas sobre los 1.68M eventos
+// de telemetría, correlacionar actividad por IP, filtrar por ventana de días
+// y obtener distribuciones temporales para graficar en el frontend.
+// =============================================================================
+
+type SearchQueryRequest struct {
+	Query    string `json:"query"`     // Sentencia SQL simulada o texto libre
+	IP       string `json:"ip"`        // Filtro rápido de IP (origen o destino)
+	Days     int    `json:"days"`      // Ventana temporal en días (ej. 7, 30)
+	Action   string `json:"action"`    // "network_flow" | "auth_attempt" | "data_transfer" | "dns_query"
+	Result   string `json:"result"`    // "success" | "failure" | "blocked"
+	MinBytes int64  `json:"min_bytes"` // Umbral mínimo de bytes
+	Limit    int    `json:"limit"`     // Máximo de registros a devolver
+}
+
+type DayDistribution struct {
+	Day        int     `json:"day"`
+	Count      int     `json:"count"`
+	TotalBytes int64   `json:"total_bytes"`
+	TotalMB    float64 `json:"total_mb"`
+}
+
+type SearchQueryResponse struct {
+	Status          string            `json:"status"`
+	Query           string            `json:"query"`
+	ExecutionTimeMs float64           `json:"execution_time_ms"`
+	TotalScanned    int64             `json:"total_scanned"`
+	MatchedRecords  int               `json:"matched_records"`
+	Columns         []string          `json:"columns"`
+	Rows            []LogEvent        `json:"rows"`
+	Distribution    []DayDistribution `json:"distribution"`
+}
+

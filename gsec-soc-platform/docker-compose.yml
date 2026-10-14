@@ -1,0 +1,65 @@
+# =============================================================================
+# DOCKER COMPOSE — GSEC SOC CYBERSECURITY PLATFORM
+# Despliegue completo: Backend Fiber Go + OLAP Engine + Tactical React UI
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. API ENGINE (Backend Golang Fiber + Motor Analítico OLAP)
+  # ---------------------------------------------------------------------------
+  api-engine:
+    build:
+      context: ./api-engine
+      dockerfile: Dockerfile
+    container_name: gsec-api-engine
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - GIN_MODE=release
+    volumes:
+      # Persistencia de los 30 días de telemetría y reglas de contención
+      - ./api-engine/data:/app/data
+      - ./api-engine/fw_rules.mock.log:/app/fw_rules.mock.log
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - gsec-soc-net
+
+  # ---------------------------------------------------------------------------
+  # 2. TACTICAL UI (Frontend React + Vite + Three.js + Nginx Proxy Reverso)
+  # ---------------------------------------------------------------------------
+  tactical-ui:
+    build:
+      context: ./tactical-ui
+      dockerfile: Dockerfile
+    container_name: gsec-tactical-ui
+    ports:
+      - "5173:80"   # Puerto estándar de desarrollo Vite
+      - "80:80"     # Puerto HTTP estándar corporativo
+    depends_on:
+      api-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - gsec-soc-net
+
+# -----------------------------------------------------------------------------
+# REDES Y VOLÚMENES AISLADOS
+# -----------------------------------------------------------------------------
+networks:
+  gsec-soc-net:
+    driver: bridge
+    name: gsec-soc-network
