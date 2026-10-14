@@ -122,8 +122,8 @@ export const ReconBot = ({
         <div className="flex items-center gap-2.5">
           <SargentinAvatar state={visorState} size="sm" showHudFrame={false} />
           <div>
-            <span className="font-semibold text-xs">SARGENTIN [SRGT-N]</span>
-            <span className={`text-[10px] block ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
+            <span className="font-semibold text-xs">CHRONICLE SECOPS COPILOT</span>
+            <span className={`text-[10px] block ${isDark ? 'text-neutral-500' : 'text-slate-600'}`}>
               Canal: {activeIncident.id} ({activeIncident.sourceCountry})
             </span>
           </div>
@@ -149,12 +149,12 @@ export const ReconBot = ({
       }`}
     >
       {/* SARGENTIN DYNAMIC HUD VISOR HEADER */}
-      <div className="flex items-center justify-between pb-2 border-b border-neutral-800">
+      <div className={`flex items-center justify-between pb-2 border-b ${isDark ? 'border-neutral-800' : 'border-slate-200'}`}>
         <div className="flex items-center gap-3">
           <SargentinAvatar state={visorState} size="sm" showHudFrame={false} />
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-xs font-mono">SARGENTIN [SRGT-N]</span>
+              <span className="font-bold text-xs font-mono">CHRONICLE SECOPS COPILOT</span>
               <span
                 className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
                   visorState === 'RESOLVED'
@@ -167,8 +167,8 @@ export const ReconBot = ({
                 {visorState}
               </span>
             </div>
-            <span className={`text-[10px] font-mono block ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
-              CO-PILOT FORENSE // CANAL {activeIncident.id}
+            <span className={`text-[10px] font-mono block ${isDark ? 'text-neutral-500' : 'text-slate-600'}`}>
+              ASISTENTE SOC // CANAL {activeIncident.id}
             </span>
           </div>
         </div>
@@ -176,7 +176,7 @@ export const ReconBot = ({
         <button
           onClick={toggleBot}
           className={`p-1.5 rounded-lg transition cursor-pointer ${
-            isDark ? 'hover:bg-neutral-800 text-neutral-500 hover:text-neutral-300' : 'hover:bg-slate-100 text-slate-400 hover:text-slate-700'
+            isDark ? 'hover:bg-neutral-800 text-neutral-500 hover:text-neutral-300' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
           }`}
           title="Minimizar panel"
         >
@@ -186,11 +186,11 @@ export const ReconBot = ({
 
       {/* Target Dossier */}
       <div className={`mt-2.5 p-2 rounded-lg border font-mono text-xs ${isDark ? 'bg-[#000000] border-neutral-800' : 'bg-slate-50 border-slate-200'}`}>
-        <div className="flex items-center justify-between text-[10px] text-neutral-400 mb-1">
-          <span>ORIGEN FIJADO: {activeIncident.sourceLocation}</span>
-          <span className="text-red-400 font-bold">{activeIncident.sourceIp}</span>
+        <div className="flex items-center justify-between text-[10px] mb-1">
+          <span className={isDark ? 'text-neutral-400' : 'text-slate-600'}>ORIGEN FIJADO: {activeIncident.sourceLocation}</span>
+          <span className="text-red-500 font-bold">{activeIncident.sourceIp}</span>
         </div>
-        <div className="flex items-center justify-between text-[10px] text-neutral-500">
+        <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-neutral-500' : 'text-slate-600'}`}>
           <span>CVE: {activeIncident.cveId}</span>
           <span>TLD: {activeIncident.domainTld.split(' ')[0]}</span>
         </div>

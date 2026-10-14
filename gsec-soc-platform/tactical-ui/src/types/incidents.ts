@@ -34,6 +34,10 @@ export interface EnterpriseIncident {
   affectedRegion: string;
   targetCoordinates: [number, number]; // Strictly [longitude, latitude]
   targetEntity: string;
+  blastRadiusKm: number;
+  blastRadiusDescription: string;
+  blastRadiusSubnets: string[];
+  affectedAssetCount: number;
 
   // VirusTotal Threat Telemetry
   vtDetectionRatio: string;
@@ -70,8 +74,12 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     targetScope: 'REGIONAL_MX',
     domainTld: '.mx (Mexico - Restringido)',
     affectedRegion: 'Entidades Financieras .mx (Sonda Managua)',
-    targetCoordinates: [-4.4214, 36.7213], // Malaga HQ
+    targetCoordinates: [-99.1332, 19.4326],
     targetEntity: 'Portal Transaccional Corporativo',
+    blastRadiusKm: 650,
+    blastRadiusDescription: 'Sector Financiero .mx (CDMX, Monterrey, Guadalajara y Sonda Managua)',
+    blastRadiusSubnets: ['187.189.0.0/16', '201.144.0.0/18'],
+    affectedAssetCount: 142,
     impact: 'Suplantacion de certificado SSL bancario con captura de tokens OTP',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -84,7 +92,7 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
       'Consultando telemetria VirusTotal: 0/72 motores (Zero-Day Inedito)...',
       'Fijando coordenadas en Chapultepec, CDMX. Aislamiento requerido.',
     ],
-    initialBriefing: 'Comandante, detectada campana bancaria zero-day en Chapultepec, CDMX. En VirusTotal figura 0/72. Al ser un TLD .mx, el alcance se concentra en clientes de dicha jurisdiccion.',
+    initialBriefing: 'Alerta SecOps: Detectada campana bancaria zero-day en Chapultepec, CDMX. En VirusTotal figura 0/72. Al ser un TLD .mx, el alcance se concentra en clientes de dicha jurisdiccion.',
   },
   {
     id: 'INC-02',
@@ -110,6 +118,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Sede Central Malaga (ETSII UMA Vault)',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'DuckDB & PostgreSQL Master Vault',
+    blastRadiusKm: 1200,
+    blastRadiusDescription: 'Sede Central Málaga & Nodos Réplica Cloud en Frankfurt/Dublín',
+    blastRadiusSubnets: ['192.168.10.0/24', '10.244.3.0/24', '172.16.50.0/24'],
+    affectedAssetCount: 28,
     impact: 'Exfiltracion de 14.2 GB de esquemas confidenciales mediante tunel mTLS',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -146,8 +158,12 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     targetScope: 'GLOBAL',
     domainTld: '.sg (Registry Mirror)',
     affectedRegion: 'Pipelines CI/CD & Despliegues K8s',
-    targetCoordinates: [-4.4214, 36.7213],
+    targetCoordinates: [8.6821, 50.1109],
     targetEntity: 'Repositorio Central de Artefactos',
+    blastRadiusKm: 1800,
+    blastRadiusDescription: 'Pipelines CI/CD, Clusters K8s y Espejos de Registro en Europa Central',
+    blastRadiusSubnets: ['10.100.0.0/16', '10.200.0.0/16'],
+    affectedAssetCount: 64,
     impact: 'Inyeccion de binarios ofuscados en dependencias de compilacion',
     vtDetectionRatio: '1/72 Motores (Heuristica Temprana)',
     vtStatus: 'EARLY_BEHAVIOR_ANOMALY',
@@ -183,8 +199,12 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     targetScope: 'REGIONAL_BR',
     domainTld: '.br (Brasil)',
     affectedRegion: 'Pasarela VPN de Acceso Remoto',
-    targetCoordinates: [-4.4214, 36.7213],
+    targetCoordinates: [-3.7038, 40.4168],
     targetEntity: 'Gateway SSO Clave UMA',
+    blastRadiusKm: 850,
+    blastRadiusDescription: 'Pasarelas de Autenticación SSO y Red de Acceso Remoto LATAM-Iberia',
+    blastRadiusSubnets: ['177.136.0.0/16', '194.224.0.0/18'],
+    affectedAssetCount: 4800,
     impact: '4,800 peticiones de autenticacion concurrentes con fatiga de notificaciones push',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -220,8 +240,12 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     targetScope: 'GLOBAL',
     domainTld: '.cloud / .internal',
     affectedRegion: 'Plataforma K8s de Microservicios',
-    targetCoordinates: [-4.4214, 36.7213],
+    targetCoordinates: [-77.4874, 39.0438],
     targetEntity: 'Kube-Apiserver Control Plane',
+    blastRadiusKm: 2200,
+    blastRadiusDescription: 'Clusters de Microservicios Kubernetes (AWS us-east-1 & eu-central-1)',
+    blastRadiusSubnets: ['172.31.0.0/16', '10.96.0.0/12'],
+    affectedAssetCount: 312,
     impact: 'Elevacion no autorizada a cluster-admin y lectura de secretos etcd',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -259,6 +283,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Enrutador WAN de Fibra Óptica Troncal',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Borde BGP Cisco ASR 9000',
+    blastRadiusKm: 1500,
+    blastRadiusDescription: 'Troncales WAN de Fibra Óptica y Enrutadores de Conmutación BGP de Núcleo',
+    blastRadiusSubnets: ['195.77.0.0/19', '212.106.0.0/19'],
+    affectedAssetCount: 16,
     impact: 'Modificacion persistente de la memoria flash SPI del hardware de conmutacion',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -296,6 +324,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Sistemas de Climatizacion & Energia del CPD',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Controlador PLC Schneider EcoStruxure',
+    blastRadiusKm: 500,
+    blastRadiusDescription: 'Sistemas de Climatización Crítica, SCADA y Salas Técnicas de CPD',
+    blastRadiusSubnets: ['10.50.100.0/24', '10.50.101.0/24'],
+    affectedAssetCount: 12,
     impact: 'Inyeccion de tramas de sobretension en la refrigeracion del centro de datos',
     vtDetectionRatio: '2/72 Motores (ICS Heuristic)',
     vtStatus: 'EARLY_BEHAVIOR_ANOMALY',
@@ -331,8 +363,12 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     targetScope: 'GLOBAL',
     domainTld: '.au (Australia)',
     affectedRegion: 'Estaciones Forenses de Analisis',
-    targetCoordinates: [-4.4214, 36.7213],
+    targetCoordinates: [-0.1278, 51.5074],
     targetEntity: 'Servidor de Archivos CIFS / SAMBA',
+    blastRadiusKm: 1400,
+    blastRadiusDescription: 'Almacenamiento Corporativo CIFS/SMB y Nodos Forenses de Trabajo',
+    blastRadiusSubnets: ['172.20.0.0/16', '172.21.0.0/16'],
+    affectedAssetCount: 230,
     impact: 'Staging de binarios cifradores antes de la ejecucion masiva',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -370,6 +406,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Cluster de Inferencia de Inteligencia Artificial',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Servidor Triton / vLLM Sentinel Agent',
+    blastRadiusKm: 800,
+    blastRadiusDescription: 'Granja de Inferencia IA Triton, vLLM y Modelos de Clasificación de SOC',
+    blastRadiusSubnets: ['10.80.0.0/20'],
+    affectedAssetCount: 8,
     impact: 'Alteracion de pesos tensores para inducir bypass en guardrails de ciberseguridad',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -407,6 +447,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Resolutores DNS de Borde',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Servidores Bind9 / Unbound DNS',
+    blastRadiusKm: 950,
+    blastRadiusDescription: 'Servidores DNS Autoritativos Bind9 y Tablas de Enrutamiento BGP/RPKI',
+    blastRadiusSubnets: ['196.25.0.0/16', '193.146.0.0/16'],
+    affectedAssetCount: 65000,
     impact: 'Desvio de prefijos IP corporativos mediante anuncios BGP falsificados',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -444,6 +488,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Tuneles Criptograficos Post-Cuanticos',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Servidor SSH Bastion de Operaciones',
+    blastRadiusKm: 1100,
+    blastRadiusDescription: 'Bastiones de Acceso SSH con Claves Kyber Post-Cuánticas y Enclaves Seguros',
+    blastRadiusSubnets: ['10.10.10.0/24', '10.10.20.0/24'],
+    affectedAssetCount: 14,
     impact: 'Forzado de negociacion de claves hacia RSA-2048 vulnerable',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -481,6 +529,10 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     affectedRegion: 'Dispositivos Moviles Corporativos (C-Level)',
     targetCoordinates: [-4.4214, 36.7213],
     targetEntity: 'Servidor de Gestion de Dispositivos MDM',
+    blastRadiusKm: 1300,
+    blastRadiusDescription: 'Flota Móvil Corporativa C-Level y Pasarelas Apple APNs / Google FCM',
+    blastRadiusSubnets: ['10.70.0.0/16'],
+    affectedAssetCount: 145,
     impact: 'Instalacion silenciosa de spyware sin interaccion del usuario',
     vtDetectionRatio: '0/72 Motores (Inedito)',
     vtStatus: 'ZERO_DAY_UNDETECTED',
@@ -495,3 +547,56 @@ export const ENTERPRISE_INCIDENTS: EnterpriseIncident[] = [
     initialBriefing: 'Alerta critica zero-click contra la flota movil de direccion. Carga maliciosa originada en Seul, Corea del Sur atacando perfiles MDM.',
   },
 ];
+
+// =========================================================================
+// Real-Time Honeypot & Forensic Dossier Types
+// =========================================================================
+
+export type HoneypotStage = 
+  | '1_PROBING' 
+  | '2_STAGE2_DOWNLOAD' 
+  | '3_CRITICAL_EVASION' 
+  | '4_NEUTRALIZED';
+
+export interface HoneypotEvent {
+  id: string;
+  stage: HoneypotStage;
+  timestamp: string;
+  secondsElapsed: number;
+  title: string;
+  commandSnippet: string;
+  capturedArtifact: string;
+  mitreTactic: string;
+  sargentinAnalysis: string;
+  isCriticalAlert?: boolean;
+}
+
+export interface HoneypotSession {
+  incidentId: string;
+  active: boolean;
+  currentStage: HoneypotStage;
+  secondsElapsed: number;
+  events: HoneypotEvent[];
+  criticalAlertActive: boolean;
+  criticalAlertDismissed: boolean;
+  analystNotes: string;
+  completed: boolean;
+}
+
+export interface FullForensicDossier {
+  incidentId: string;
+  incidentName: string;
+  cveId: string;
+  sourceIp: string;
+  sourceCountry: string;
+  asn: string;
+  targetEntity: string;
+  payloadHashSha256: string;
+  rulesEnforced: string[];
+  ebpfHook: string;
+  honeypotTimeline: HoneypotEvent[];
+  analystNotes: string;
+  signedAt: string;
+  signedBy: string;
+  integrityHash: string;
+}

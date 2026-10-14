@@ -95,9 +95,9 @@ export const SargentinAvatar = ({
     >
       {/* HUD Header if framed */}
       {showHudFrame && (
-        <div className="w-full flex items-center justify-between pb-1.5 mb-1 border-b border-neutral-800/60 text-[9px]">
-          <span className={isDark ? 'text-neutral-400 font-semibold' : 'text-slate-600 font-semibold'}>
-            UNIT: SARGENTIN [SRGT-N]
+        <div className={`w-full flex items-center justify-between pb-1.5 mb-1 border-b text-[9px] ${isDark ? 'border-neutral-800/60' : 'border-slate-300'}`}>
+          <span className={isDark ? 'text-neutral-400 font-semibold' : 'text-slate-700 font-semibold'}>
+            CHRONICLE SECOPS COPILOT [GSEC-AI]
           </span>
           <span
             className="font-bold tracking-wider"

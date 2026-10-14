@@ -7,7 +7,7 @@ interface IncidentFeedSidebarProps {
 }
 
 export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) => {
-  const { incidents, selectIncident, resolvedIncidents, theme } = useTacticalStore();
+  const { incidents, selectIncident, openResolvedDossier, openDeepDossier, resolvedIncidents, theme } = useTacticalStore();
   const isDark = theme === 'dark';
 
   const [filter, setFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'CONTAINED'>('ALL');
@@ -134,7 +134,13 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
           return (
             <div
               key={incident.id}
-              onClick={() => selectIncident(incident.id)}
+              onClick={() => {
+                if (isCont) {
+                  openResolvedDossier(incident.id);
+                } else {
+                  selectIncident(incident.id);
+                }
+              }}
               className={`p-3 rounded-xl border transition cursor-pointer group flex flex-col justify-between space-y-1.5 shadow-sm ${
                 isCont
                   ? isDark
@@ -183,7 +189,7 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
                 <h4 className={`text-xs font-semibold line-clamp-1 transition ${isDark ? 'text-neutral-200 group-hover:text-white' : 'text-slate-900 group-hover:text-slate-950'}`}>
                   {incident.name}
                 </h4>
-                <p className={`text-[11px] font-mono mt-0.5 line-clamp-1 ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
+                <p className={`text-[11px] font-mono mt-0.5 line-clamp-1 ${isDark ? 'text-neutral-400' : 'text-slate-600'}`}>
                   {incident.sourceLocation} ({incident.sourceCountry}) • {incident.domainTld}
                 </p>
               </div>
@@ -191,21 +197,37 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
               {/* Technical Details */}
               <div
                 className={`flex items-center justify-between pt-1.5 border-t text-[10px] font-mono ${
-                  isDark ? 'border-neutral-900 text-neutral-400' : 'border-slate-100 text-slate-500'
+                  isDark ? 'border-neutral-900 text-neutral-400' : 'border-slate-200 text-slate-600'
                 }`}
               >
                 <span>IP: {incident.sourceIp}</span>
-                <span className={`flex items-center gap-1 transition ${isDark ? 'group-hover:text-neutral-200 text-neutral-500' : 'group-hover:text-slate-800 text-slate-400'}`}>
-                  Inspeccionar
-                  <ChevronRight className="w-3 h-3" />
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDeepDossier(incident.id);
+                    }}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition cursor-pointer flex items-center gap-1 ${
+                      isDark
+                        ? 'bg-neutral-900 border-neutral-700 text-cyan-400 hover:bg-neutral-800'
+                        : 'bg-white border-slate-300 text-cyan-700 hover:bg-slate-100 shadow-sm'
+                    }`}
+                    title="Ver expediente forense técnico completo (Papers, IoCs y consultas DuckDB)"
+                  >
+                    Dossier
+                  </button>
+                  <span className={`flex items-center gap-1 transition ${isDark ? 'group-hover:text-neutral-200 text-neutral-400' : 'group-hover:text-slate-900 text-slate-600'}`}>
+                    Inspeccionar
+                    <ChevronRight className="w-3 h-3" />
+                  </span>
+                </div>
               </div>
             </div>
           );
         })}
 
         {filteredIncidents.length === 0 && (
-          <div className={`text-center py-8 font-mono text-xs ${isDark ? 'text-neutral-600' : 'text-slate-400'}`}>
+          <div className={`text-center py-8 font-mono text-xs ${isDark ? 'text-neutral-600' : 'text-slate-600'}`}>
             No se encontraron incidentes con los filtros seleccionados.
           </div>
         )}
@@ -214,7 +236,7 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
       {/* Footer Status Bar */}
       <div
         className={`p-3 border-t flex items-center justify-between text-[10px] font-mono ${
-          isDark ? 'border-neutral-800 bg-[#000000] text-neutral-500' : 'border-slate-200 bg-slate-100 text-slate-600'
+          isDark ? 'border-neutral-800 bg-[#000000] text-neutral-400' : 'border-slate-200 bg-slate-100 text-slate-700'
         }`}
       >
         <span>GSEC UMA // NODE 4</span>

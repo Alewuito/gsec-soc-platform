@@ -1,14 +1,31 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Database, Shield, Activity, Server, Radio } from 'lucide-react';
 import { useTacticalStore } from '../../store/useTacticalStore';
+import { fetchTopology, TopologyResponse } from '../../services/api';
 
 export const TopologyGraph = () => {
   const { selectedIncidentId, incidents, theme } = useTacticalStore();
   const [selectedNode, setSelectedNode] = useState<'edge' | 'core' | 'target'>('core');
+  const [backendTopology, setBackendTopology] = useState<TopologyResponse | null>(null);
 
   const isDark = theme === 'dark';
   const activeIncident = incidents.find((i) => i.id === selectedIncidentId);
   const isContained = activeIncident?.quarantineStatus === 'CONTAINED';
+
+  useEffect(() => {
+    let isMounted = true;
+    const day = activeIncident?.dayDetected || 15;
+    fetchTopology(day)
+      .then((data) => {
+        if (isMounted) setBackendTopology(data);
+      })
+      .catch((err) => {
+        console.warn('[Topology] Backend offline, using local visual fallback:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [activeIncident?.dayDetected]);
 
   return (
     <div
@@ -166,7 +183,15 @@ export const TopologyGraph = () => {
             {!isContained ? 'TRAFICO HOSTIL ACTIVO' : 'CUARENTENA IPTABLES ACTIVA'}
           </strong>
         </span>
-        <span>LATENCIA: 0.8ms (LOOPBACK CILIUM)</span>
+        <div className="flex items-center gap-3">
+          {backendTopology && (
+            <span className="flex items-center gap-1 text-cyan-500 font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+              <span>GOLANG BACKEND // DÍA {backendTopology.day} SYNC</span>
+            </span>
+          )}
+          <span>LATENCIA: 0.8ms (FIBER REST API)</span>
+        </div>
       </div>
     </div>
   );

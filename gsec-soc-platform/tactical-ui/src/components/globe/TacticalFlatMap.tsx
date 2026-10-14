@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import * as echarts from 'echarts';
+import { BookOpen, Crosshair, Radio, ShieldAlert, X } from 'lucide-react';
 import { useTacticalStore } from '../../store/useTacticalStore';
 import worldGeoJson from '../../data/world.json';
 
@@ -13,10 +14,15 @@ export const TacticalFlatMap = () => {
   const chartInstance = useRef<echarts.ECharts | null>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
 
-  const { incidents, selectIncident, theme } = useTacticalStore();
+  const { incidents, selectedIncidentId, selectIncident, openResolvedDossier, openDeepDossier, theme } = useTacticalStore();
   const isDark = theme === 'dark';
 
   const MALAGA_HQ: [number, number] = [-4.4212, 36.7201];
+
+  const selectedIncident = useMemo(
+    () => incidents.find((i) => i.id === selectedIncidentId),
+    [incidents, selectedIncidentId]
+  );
 
   // 1. Observe and measure container dimensions with strict positive checks
   useEffect(() => {
@@ -40,7 +46,6 @@ export const TacticalFlatMap = () => {
       }
     };
 
-    // Immediate initial measurement attempt
     measure();
 
     const ro = new ResizeObserver((entries) => {
@@ -102,7 +107,12 @@ export const TacticalFlatMap = () => {
       // Click listener for interactive incident node inspection
       chart.on('click', (params: any) => {
         if (params.data && params.data.incidentId) {
-          selectIncident(params.data.incidentId);
+          const inc = incidents.find((i) => i.id === params.data.incidentId);
+          if (inc?.quarantineStatus === 'CONTAINED') {
+            openResolvedDossier(params.data.incidentId);
+          } else {
+            selectIncident(params.data.incidentId);
+          }
         }
       });
     } else {
@@ -113,32 +123,76 @@ export const TacticalFlatMap = () => {
       }
     }
 
-    // Build ballistic lines dataset converging on Malaga HQ
+    // Build ballistic lines dataset connecting threat origin to victim target
     const linesData = incidents.map((inc) => {
       const isCont = inc.quarantineStatus === 'CONTAINED';
+      const isSelected = inc.id === selectedIncidentId;
       return {
         fromName: `${inc.sourceCountry} (${inc.id})`,
-        toName: 'Málaga HQ',
-        coords: [inc.coordinates, MALAGA_HQ],
+        toName: inc.targetEntity,
+        coords: [inc.coordinates, inc.targetCoordinates || MALAGA_HQ],
         incidentId: inc.id,
         lineStyle: {
-          color: isCont ? '#22c55e' : '#ef4444',
-          width: 1.4,
-          opacity: isCont ? 0.45 : 0.75,
+          color: isCont ? '#22c55e' : (isSelected ? '#38bdf8' : '#ef4444'),
+          width: isSelected ? 2.4 : 1.4,
+          opacity: isCont ? 0.45 : (isSelected ? 0.95 : 0.70),
           curveness: 0.22,
         },
       };
     });
 
-    // Threat nodes dataset
+    // Threat nodes dataset (Attacker infrastructure)
     const scatterData = incidents.map((inc) => {
       const isCont = inc.quarantineStatus === 'CONTAINED';
+      const isSelected = inc.id === selectedIncidentId;
       return {
         name: `${inc.id}: ${inc.name} [${inc.sourceCountry}]`,
         value: [inc.coordinates[0], inc.coordinates[1], 1],
         incidentId: inc.id,
+        symbolSize: isSelected ? 12 : 8.5,
         itemStyle: {
-          color: isCont ? '#22c55e' : '#ef4444',
+          color: isCont ? '#22c55e' : (isSelected ? '#38bdf8' : '#ef4444'),
+        },
+      };
+    });
+
+    // Victim target nodes dataset (Targeted enterprise assets)
+    const targetNodesData = incidents.map((inc) => {
+      const isCont = inc.quarantineStatus === 'CONTAINED';
+      const isSelected = inc.id === selectedIncidentId;
+      return {
+        name: `OBJETIVO: ${inc.targetEntity} [${inc.affectedRegion}]`,
+        value: [inc.targetCoordinates[0], inc.targetCoordinates[1], 80],
+        incidentId: inc.id,
+        symbol: 'diamond',
+        symbolSize: isSelected ? 12 : 8,
+        itemStyle: {
+          color: isCont ? '#22c55e' : (isSelected ? '#38bdf8' : '#f59e0b'),
+          borderColor: isDark ? '#000000' : '#ffffff',
+          borderWidth: 1.5,
+        },
+      };
+    });
+
+    // Blast radius / impact area circles dataset
+    const blastRadiusData = incidents.map((inc) => {
+      const isCont = inc.quarantineStatus === 'CONTAINED';
+      const isSelected = inc.id === selectedIncidentId;
+      const baseSize = inc.targetScope === 'GLOBAL' ? 70 : (inc.targetScope === 'REGIONAL_MX' ? 55 : 48);
+      return {
+        name: `RADIO DE IMPACTO: ${inc.targetEntity} [${inc.targetScope}]`,
+        value: [inc.targetCoordinates[0], inc.targetCoordinates[1], 50],
+        incidentId: inc.id,
+        symbolSize: isSelected ? baseSize * 1.35 : baseSize,
+        itemStyle: {
+          color: isCont
+            ? 'rgba(34, 197, 94, 0.16)'
+            : (isSelected ? 'rgba(56, 189, 248, 0.28)' : 'rgba(239, 68, 68, 0.15)'),
+          borderColor: isCont
+            ? '#22c55e'
+            : (isSelected ? '#38bdf8' : '#ef4444'),
+          borderWidth: isSelected ? 2 : 1,
+          borderType: 'dashed' as const,
         },
       };
     });
@@ -156,29 +210,67 @@ export const TacticalFlatMap = () => {
           fontSize: 11,
         },
         formatter: (params: any) => {
-          if (params.data?.name) {
-            return `<div style="font-weight: bold; margin-bottom: 2px;">${params.data.name}</div><div style="font-size: 10px; color: #a1a1aa;">Coordenadas: [${params.data.value?.[0]}, ${params.data.value?.[1]}]</div><div style="font-size: 10px; color: #38bdf8; margin-top: 4px;">Clic para inspección forense</div>`;
+          const inc = incidents.find((i) => i.id === params.data?.incidentId);
+          if (!inc) {
+            if (params.data?.name) return `<div style="font-weight: bold; font-family: 'JetBrains Mono';">${params.data.name}</div>`;
+            return params.name;
           }
-          return params.name;
+
+          const isBlast = params.seriesName === 'Zonas de Afectación';
+
+          return `
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px; max-width: 330px;">
+              <div style="font-weight: bold; color: #38bdf8; margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between;">
+                <span>${inc.id} // ${inc.cveId}</span>
+                <span style="font-size: 9px; padding: 1px 5px; border-radius: 3px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4);">${inc.targetScope}</span>
+              </div>
+              <div style="font-weight: bold; color: ${isDark ? '#ffffff' : '#0f172a'}; margin-bottom: 6px;">
+                ${inc.name}
+              </div>
+
+              <div style="background: ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'}; padding: 6px; border-radius: 6px; margin-bottom: 6px; border-left: 2px solid ${isBlast ? '#f59e0b' : '#ef4444'};">
+                <div style="font-size: 10px; color: #a1a1aa;">ORIGEN ATACANTE:</div>
+                <div style="font-size: 10px; color: ${isDark ? '#e4e4e7' : '#1e293b'};">${inc.sourceLocation}, ${inc.sourceCountry} (${inc.sourceIp})</div>
+                
+                <div style="font-size: 10px; color: #a1a1aa; margin-top: 4px;">ACTIVO BAJO ASIDIO:</div>
+                <div style="font-size: 10px; color: ${isDark ? '#e4e4e7' : '#1e293b'};">${inc.targetEntity} (${inc.affectedRegion})</div>
+              </div>
+
+              <div style="border-top: 1px solid ${isDark ? '#27272a' : '#e2e8f0'}; padding-top: 5px;">
+                <div style="font-size: 10px; color: #f59e0b; font-weight: bold; margin-bottom: 2px;">
+                  RADIO DE AFECTACIÓN ESTIMADO: ~${inc.blastRadiusKm} KM
+                </div>
+                <div style="font-size: 9px; color: #a1a1aa; line-height: 1.3;">
+                  ${inc.blastRadiusDescription}
+                </div>
+                <div style="font-size: 9px; color: #38bdf8; margin-top: 3px;">
+                  Activos en riesgo: ${inc.affectedAssetCount} // Subredes: ${inc.blastRadiusSubnets.join(', ')}
+                </div>
+              </div>
+
+              <div style="font-size: 9px; color: #22c55e; margin-top: 6px; text-align: center; border-top: 1px dashed ${isDark ? '#3f3f46' : '#cbd5e1'}; padding-top: 4px;">
+                Clic para inspección forense en panel lateral
+              </div>
+            </div>
+          `;
         },
       },
       geo: {
         map: 'world',
         roam: true, // Interactive mouse-wheel zooming and dragging enabled
         scaleLimit: {
-          min: 1.25, // Limite estricto de zoom-out: no puede encogerse mas alla de la vista global completa
-          max: 8.0,  // Permite zoom profundo para inspeccionar nodos y vectores
+          min: 1.25,
+          max: 8.0,
         },
-        zoom: 1.45, // Massive global panoramic view filling the screen
-        center: [12, 12], // Centered on global operational axis
+        zoom: 1.45,
+        center: [12, 12],
         aspectScale: 0.85,
         layoutCenter: ['50%', '52%'],
-        layoutSize: '135%', // Generously fills the screen
+        layoutSize: '135%',
         label: {
           show: false,
         },
         itemStyle: {
-          // Authentic flat vector palette per design directive
           areaColor: isDark ? '#18181b' : '#f4f4f5',
           borderColor: isDark ? '#2d2d30' : '#d4d4d8',
           borderWidth: 0.8,
@@ -193,8 +285,22 @@ export const TacticalFlatMap = () => {
         },
       },
       series: [
+        // 0. Blast Radius / Impact Zones (Pulsing dashed perimeter circles)
+        {
+          name: 'Zonas de Afectación',
+          type: 'effectScatter',
+          coordinateSystem: 'geo',
+          zlevel: 1,
+          rippleEffect: {
+            brushType: 'stroke',
+            scale: 2.2,
+            period: 4,
+          },
+          data: blastRadiusData,
+        },
         // 1. Ballistic Attack Lines with animated flying particles
         {
+          name: 'Vectores de Ataque',
           type: 'lines',
           coordinateSystem: 'geo',
           zlevel: 2,
@@ -207,8 +313,9 @@ export const TacticalFlatMap = () => {
           },
           data: linesData,
         },
-        // 2. Incident Threat Nodes (Pulsing EffectScatter)
+        // 2. Incident Threat Nodes (Pulsing EffectScatter at Attacker Coordinates)
         {
+          name: 'Nodos Atacantes',
           type: 'effectScatter',
           coordinateSystem: 'geo',
           zlevel: 3,
@@ -220,8 +327,17 @@ export const TacticalFlatMap = () => {
           symbolSize: 8.5,
           data: scatterData,
         },
-        // 3. Defended Center: Málaga HQ (ETSII UMA)
+        // 3. Target Victim Assets (Diamond Markers)
         {
+          name: 'Objetivos Corporativos',
+          type: 'scatter',
+          coordinateSystem: 'geo',
+          zlevel: 3,
+          data: targetNodesData,
+        },
+        // 4. Defended Center: Málaga HQ (ETSII UMA)
+        {
+          name: 'Sede Central Málaga',
           type: 'effectScatter',
           coordinateSystem: 'geo',
           zlevel: 4,
@@ -249,7 +365,7 @@ export const TacticalFlatMap = () => {
     } catch (err) {
       console.warn('[TacticalFlatMap] Error setting ECharts option:', err);
     }
-  }, [dimensions, incidents, isDark, selectIncident]);
+  }, [dimensions, incidents, selectedIncidentId, isDark, selectIncident, openResolvedDossier]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -277,6 +393,8 @@ export const TacticalFlatMap = () => {
         style={{ height: '100%', minHeight: '100%', width: '100%' }}
       />
 
+
+
       {/* Dynamic Roam & Navigation HUD Hint */}
       <div
         className={`absolute bottom-3 right-3 pointer-events-none p-2 rounded-lg border font-mono text-[10px] space-y-0.5 ${
@@ -285,8 +403,11 @@ export const TacticalFlatMap = () => {
             : 'bg-white/90 border-slate-300 text-slate-700 shadow-sm'
         }`}
       >
-        <div>ROAM: NAVEGACION ACTIVA (SCROLL PARA ZOOM / ARRASTRAR)</div>
-        <div className="text-[9px] text-neutral-500">APACHE ECHARTS // CARTOGRAFIA VECTORIAL 110M</div>
+        <div className="flex items-center gap-2">
+          <Crosshair className="w-3 h-3 text-cyan-500" />
+          <span>ROAM: NAVEGACION ACTIVA (SCROLL PARA ZOOM / ARRASTRAR)</span>
+        </div>
+        <div className="text-[9px] text-neutral-500">APACHE ECHARTS // CARTOGRAFIA VECTORIAL CON CÍRCULOS DE IMPACTO</div>
       </div>
     </div>
   );
