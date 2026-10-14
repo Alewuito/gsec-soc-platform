@@ -9,9 +9,19 @@ Write-Host ""
 
 $baseDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# 1. Iniciar Backend Go en una ventana separada
+# 1. Determinar comando para el backend Go
+$backendCmd = ""
+if (Test-Path "$baseDir\api-engine\api-engine.exe") {
+    $backendCmd = ".\api-engine.exe"
+} elseif (Test-Path "C:\Program Files\Go\bin\go.exe") {
+    $backendCmd = "& 'C:\Program Files\Go\bin\go.exe' run cmd/server/main.go"
+} else {
+    $backendCmd = "go run cmd/server/main.go"
+}
+
+# Iniciar Backend Go en una ventana separada
 Write-Host "[1/2] Iniciando Backend Go Fiber (Motor DuckDB OLAP Anillo 0)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$baseDir\api-engine'; Write-Host '🚀 Arrancando Servidor Go...' -ForegroundColor Cyan; go run cmd/server/main.go"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$baseDir\api-engine'; Write-Host '🚀 Arrancando Servidor Go...' -ForegroundColor Cyan; $backendCmd"
 
 Start-Sleep -Seconds 2
 
