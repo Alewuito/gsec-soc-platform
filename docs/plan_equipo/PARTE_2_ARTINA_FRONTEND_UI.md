@@ -8,6 +8,16 @@
 
 ---
 
+## 0. Autonomía del track
+
+Este track se desarrolla sin depender de Vlad, Adrián ni Suito. La consola
+debe funcionar con un `MockApiClient` y fixtures locales propios. El cliente
+HTTP real se conectará únicamente durante la Fase 5 de Integración.
+
+Artina debe poder compilar, navegar y demostrar login, timeline, alertas,
+grafo, MITRE y playbook con el backend apagado. El handoff incluirá el build,
+tests de componentes, capturas y la lista de endpoints consumidos.
+
 ## 1. Misión Principal
 
 El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es:
@@ -57,3 +67,15 @@ Cada vez que implementes o verifiques una vista o componente, añade una entrada
 - [ ] **Paso 7**: Auditoría estricta anti-XSS (cero ocurrencias de `dangerouslySetInnerHTML`).
 - [ ] **Paso 8**: Ejecutar `npm run build` y certificar 0 errores TypeScript.
 - [ ] **Paso 9**: Actualizar `BITACORA_PARTE_2_ARTINA.md` con las evidencias de la interfaz.
+
+## 4. Handoff y criterios de aceptación independientes
+
+- [ ] `MockApiClient` cubre todos los estados necesarios para la demo.
+- [ ] La aplicación mantiene una ruta clara de fallback cuando la API no está
+  disponible.
+- [ ] Los datos hostiles se renderizan como texto, sin
+  `dangerouslySetInnerHTML`.
+- [ ] `npm run build` y los tests de componentes funcionan sin backend.
+- [ ] El contrato HTTP consumido queda documentado y aislado del cliente real.
+- [ ] La integración con Vlad se limita a cambiar el adaptador, no a
+  reescribir los componentes visuales.

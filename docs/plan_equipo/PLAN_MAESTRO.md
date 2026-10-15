@@ -5,27 +5,80 @@
 
 ---
 
-## 1. División Modular de los 4 Tracks (Completamente Desacoplados)
+## 1. División Modular de los 4 Tracks (Autónomos y Completamente Desacoplados)
+
+### Regla operativa de independencia
+
+Cada track debe poder arrancar, probarse y demostrarse sin que otro track esté
+terminado o ejecutándose. Ningún track importará código, base de datos,
+fixtures privados o servicios vivos de otro track durante su desarrollo.
+
+Los contratos de datos se conservarán como especificación documental y cada
+track mantendrá sus propios mocks locales. La sustitución de mocks por
+implementaciones reales ocurrirá únicamente en una **Fase 5 de Integración**,
+posterior al trabajo paralelo.
 
 ### Track 1: Backend Go REST API Engine (Vlad - Antigravity)
 - **Alcance**: Servidor HTTP en Go Fiber (`api-engine` en puerto `8080`), consultas SQL 100% parametrizadas (`?`) sobre DuckDB, autenticación con 2 roles (`analista` y `responsable`), endpoints REST inmutables (`/api/auth/login`, `/api/events`, `/api/stats/timeline`, `/api/alerts`, `PATCH /api/alerts/:id`, `/api/incident/graph`) y suite de tests unitarios (`go test ./...`).
+- **Modo autónomo obligatorio**: Durante el desarrollo utilizará un repositorio
+  local simulado (`MockTelemetryRepository`) y fixtures propios. El adaptador
+  DuckDB (`DuckDBTelemetryRepository`) se conectará en la Fase 5, sin cambiar
+  handlers ni contratos.
+- **Salida de handoff**: binario/API arrancable, fixtures JSON, ejemplos
+  `curl`, contrato de respuestas y tests HTTP. Vlad no esperará a la DuckDB de
+  Adrián para validar su parte.
 - **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md).
 - **Cero Dependencia**: Puede verificarse directamente con `curl` o `go test`.
 
 ### Track 2: Analyst Console Frontend (Artina - Codex)
 - **Alcance**: Consola React + Vite + Zustand (`tactical-ui`), conexión a `http://localhost:8080`, pantalla de login de 2 roles, visor de línea temporal con 4 filtros (`user`, `host`, `source`, `from`/`to`), panel de triaje de alertas con notas de caso, grafo React Flow de movimiento lateral, mapa de calor MITRE ATT&CK, y aplicación estricta de la **Interfaz de Colores de Análisis de Ciberseguridad** (cero emojis, cero neon glows, cero `dangerouslySetInnerHTML`).
+- **Modo autónomo obligatorio**: Durante el desarrollo utilizará un
+  `MockApiClient` y fixtures locales para login, timeline, alertas, grafo y
+  contención. El `HttpApiClient` se habilitará en la Fase 5. El frontend debe
+  compilar y demostrarse con el backend apagado.
+- **Salida de handoff**: build reproducible, tests de componentes, capturas,
+  recorrido visual y lista de endpoints consumidos. Artina no esperará a Vlad
+  para cerrar la UI.
 - **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_2_ARTINA.md).
 - **Cero Dependencia**: Fallback local integrado para operar sin backend levantado.
 
 ### Track 3: DuckDB Data Engine & Live Threat Hunting (Adrián - OpenCode)
 - **Alcance**: Ingestión y mantenimiento de los 9.15M eventos en `incidente_gsec.duckdb`, creación de la vista obligatoria `VISTA_MUY_INTERESANTE`, enmascaramiento dinámico de datos sensibles TLP:RED (`inv_personas_objetivo_masked`), configuración de usuario evaluador `malackathon` (`Mlk.2026_xxxxxxx`), validación de `respuestas.json` (12/12) con el validador oficial, scripts de triaje para Oleada 1, 2 y 3 (`oleada1.json`, etc.).
+- **Modo autónomo obligatorio**: Adrián es el único responsable de la base de
+  datos, sus permisos, vistas, evidencias y entregables forenses. No debe
+  adaptar DuckDB a la UI ni a la API durante su desarrollo.
+- **Salida de handoff**: scripts reproducibles, consultas SQL, diagrama,
+  evidencias de permisos y fixtures/snapshots JSON opcionales para la Fase 5.
 - **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md).
 - **Cero Dependencia**: Base de datos autónoma y ejecutable localmente con Python y DuckDB.
 
 ### Track 4: Coordinación, Despliegue Público, CI/CD y Documentación Legal (Suito - Antigravity & Cursor Pro)
 - **Alcance**: Creación y sincronización del repositorio oficial privado con los jueces (`SergioCyber` y `alegp-google`), pipeline CI/CD en `.github/workflows/ci-console.yml`, despliegue accesible con túnel seguro (Cloudflare Tunnel o ngrok), redacción de `ENTREGA.md` (modelo STRIDE y diagramas C4), elaboración de los 3 documentos en `informe/` (Informe Técnico 6p, Resumen Ejecutivo 1p, Plan de Respuesta y Notificación INCIBE/AEPD 2p), y **consolidación final de las bitácoras en `BITACORA.md`**.
+- **Modo autónomo obligatorio**: Suito trabajará con plantillas,
+  placeholders, mocks y checks de estructura. No publicará URL ni afirmará
+  disponibilidad hasta la Fase 5. La documentación legal será un borrador de
+  tabletop, no una notificación enviada.
+- **Salida de handoff**: documentación institucional, runbook, pipeline,
+  checklist, matriz de riesgos y registro de decisiones. Suito no bloqueará a
+  los otros tracks.
 - **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_4_SUITO.md).
 - **Cero Dependencia**: Gobierna la integración continua y el cumplimiento normativo.
+
+### Fase 5: Integración controlada (posterior al trabajo paralelo)
+
+Esta fase no pertenece a ningún track individual. El equipo la ejecuta después
+de que los cuatro handoffs estén listos:
+
+1. comparar contratos y decidir el adaptador;
+2. sustituir mocks por implementaciones reales;
+3. ejecutar pruebas end-to-end;
+4. levantar Docker Compose;
+5. comprobar login, timeline, alertas, grafo y contención;
+6. abrir y validar el túnel HTTPS;
+7. generar capturas finales y congelar la entrega.
+
+Si una integración falla, cada track vuelve a su mock local. No se modifica
+silenciosamente la responsabilidad de otro compañero.
 
 ---
 

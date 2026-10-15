@@ -8,6 +8,17 @@
 
 ---
 
+## 0. Autonomía y titularidad del track
+
+Adrián mantiene la responsabilidad completa y exclusiva sobre DuckDB, la
+ingesta, el modelo, las vistas, los permisos, la investigación forense, las
+respuestas y las oleadas. Este track no depende de Vlad, Artina ni Suito.
+
+No debe adaptar tablas o consultas a componentes de la UI durante el
+desarrollo. Si los demás tracks necesitan datos, Adrián puede publicar
+fixtures o snapshots JSON como handoff, sin exponerles una dependencia de
+ejecución sobre su base de datos.
+
 ## 1. Misión Principal
 
 Adrián asume la titularidad completa de la base de datos y la correlación forense:
@@ -91,3 +102,17 @@ FROM inv_personas_objetivo;
 - [ ] **Paso 3**: Asegurar que `respuestas.json` en la raíz pasa `python starter-kit/validar_respuestas.py respuestas.json` (0 errores).
 - [ ] **Paso 4**: Mantener `BITACORA_PARTE_3_ADRIAN.md` actualizada con la cronología forense completa.
 - [ ] **Paso 5**: Procesar las oleadas según el horario oficial (10:15, 13:15, 16:15) y generar los ficheros `oleada1.json`, `oleada2.json`, `oleada3.json`.
+
+## 5. Handoff y criterios de aceptación independientes
+
+- [ ] La ingesta y las consultas se ejecutan con scripts reproducibles.
+- [ ] `VISTA_MUY_INTERESANTE` y la vista enmascarada se verifican con
+  consultas de evidencia.
+- [ ] El usuario `malackathon` se prueba en solo lectura.
+- [ ] `respuestas.json` se valida con el validador oficial.
+- [ ] Cada oleada publicada tiene investigación, evidencia y primer push
+  válido.
+- [ ] Se entrega el diagrama del modelo y snapshots opcionales para la fase
+  de integración.
+- [ ] Ningún componente de Vlad o Artina es requisito para certificar este
+  track.

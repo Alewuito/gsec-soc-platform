@@ -7,6 +7,22 @@
 
 ---
 
+## 0. Autonomía del track y límites de coordinación
+
+Parte 4 se ejecuta de forma independiente y no bloquea a Vlad, Artina ni
+Adrián. Suito trabajará con plantillas, placeholders, mocks y comprobaciones
+de estructura. No publicará una URL ni afirmará que la consola está disponible
+hasta que exista una verificación real en la Fase 5 de Integración.
+
+La documentación legal es un borrador para tabletop: no es una notificación
+enviada ni asesoramiento jurídico. La base de datos, sus permisos y sus
+hallazgos siguen siendo responsabilidad exclusiva de Adrián.
+
+El handoff de Suito incluye `ENTREGA.md`, los tres documentos de `informe/`, el
+runbook de despliegue, el pipeline, las checklists, la matriz de riesgos y un
+registro de decisiones. Cada avance se comunica también fuera del repositorio
+mediante un informe de estado al equipo.
+
 ## 1. Misión Principal
 
 Como coordinador del equipo, eres el responsable de que todo el esfuerzo técnico se traduzca en la máxima calificación durante la ventana de evaluación y ante el jurado:
@@ -55,3 +71,29 @@ Para entregar una única bitácora coherente y profesional al jurado:
 - [ ] **Paso 5**: Redactar los 3 archivos en `informe/` (`informe_tecnico.md`, `resumen_ejecutivo.md`, `plan_respuesta.md`).
 - [ ] **Paso 6**: Consolidar las 4 bitácoras en `BITACORA.md`.
 - [ ] **Paso 7**: Ensayar el guion de defensa de 10 minutos (2 min contexto/arquitectura, 3 min demo en vivo de la consola y scrubber temporal, 3 min reconstrucción del ataque con evidencia, 2 min plan legal y contención).
+
+## 5. Handoff y criterios de aceptación independientes
+
+- [ ] `ENTREGA.md` puede revisarse con placeholders sin exigir una URL activa.
+- [ ] Los tres informes respetan los límites de extensión y distinguen hechos,
+  hipótesis y campos pendientes.
+- [ ] El runbook puede ejecutarse después de que los otros tracks terminen,
+  pero no es requisito para que trabajen.
+- [ ] CI valida cada track por separado y no oculta fallos mediante fallbacks.
+- [ ] La consolidación de `BITACORA.md` conserva las bitácoras individuales y
+  no modifica las de otros compañeros.
+- [ ] La publicación del túnel solo ocurre después de probar autenticación,
+  navegación, datos y contención de extremo a extremo.
+
+## 6. Fase 5 de Integración
+
+La integración se realiza después de recibir los cuatro handoffs:
+
+1. comparar contratos y seleccionar adaptadores;
+2. conectar API, frontend y snapshots/base de datos;
+3. ejecutar pruebas end-to-end;
+4. levantar Docker Compose;
+5. validar la demo completa;
+6. abrir el túnel HTTPS;
+7. registrar URL, hora UTC, credenciales y evidencias;
+8. congelar la entrega.

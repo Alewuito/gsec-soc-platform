@@ -8,6 +8,17 @@
 
 ---
 
+## 0. Autonomía del track
+
+Este track se desarrolla sin depender de Adrián, Artina ni Suito. Durante el
+desarrollo, la API debe utilizar un `MockTelemetryRepository` y fixtures
+locales propios. La conexión con DuckDB se implementará después mediante un
+`DuckDBTelemetryRepository`, sin cambiar handlers ni contratos.
+
+El handoff de Vlad debe incluir un servidor arrancable, fixtures JSON, ejemplos
+`curl`, contrato de respuestas y tests HTTP. La API debe poder demostrarse con
+el resto del equipo apagado.
+
 ## 1. Misión Principal
 
 Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`VISTA_MUY_INTERESANTE`) y el enmascaramiento TLP:RED. **Tu responsabilidad se concentra en el Motor de API en Go (Reto 2)**:
@@ -106,3 +117,14 @@ Tu código debe responder exactamente a estas rutas y estructuras JSON:
 - [ ] **Paso 5**: Implementar `GET /api/stats/timeline`, `GET /api/alerts`, `PATCH /api/alerts/:id` y `GET /api/incident/graph`.
 - [ ] **Paso 6**: Ejecutar `go test -v ./...` y verificar 100% PASS.
 - [ ] **Paso 7**: Actualizar `BITACORA_PARTE_1_VLAD.md` con las evidencias de las pruebas.
+
+## 6. Handoff y criterios de aceptación independientes
+
+- [ ] La API arranca sin `incidente_gsec.duckdb`.
+- [ ] Los fixtures locales cubren login, eventos, timeline, alertas, grafo y
+  contención.
+- [ ] `go test ./...` prueba handlers con el repositorio mock.
+- [ ] Las consultas parametrizadas quedan cubiertas por tests anti-SQLi.
+- [ ] La conexión con la base de Adrián queda aislada detrás de una interfaz.
+- [ ] Se entrega una lista de endpoints consumibles por Artina, sin exigir que
+  Artina ejecute el backend durante su desarrollo.
