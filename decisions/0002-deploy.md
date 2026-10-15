@@ -1,0 +1,3 @@
+Para el deploy de la app hemos decidido usar infraestructura declarativa con Docker (dockerfile's y compose).
+
+La infraestructura sobre la que se va a ejecutar toda la app va a ser un VPS con Dokploy. Este dokploy esta escuchando el repo y cada push al main hace un deploy automatico. El panel del Dokploy esta publicado mediante cloudflare tunnel con reglas de aplicacion Zero Trust (igualmente no me lo hackeeis porfa).
