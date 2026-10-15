@@ -14,8 +14,9 @@ import { ForensicAuditModal } from './components/incidents/ForensicAuditModal';
 import { ResolvedIncidentDossierModal } from './components/incidents/ResolvedIncidentDossierModal';
 import { DeepForensicDossierModal } from './components/incidents/DeepForensicDossierModal';
 import { AdvancedThreatHuntingModal } from './components/hunting/AdvancedThreatHuntingModal';
+import { TelemetryTriageWorkbench } from './components/telemetry/TelemetryTriageWorkbench';
 import { useTacticalStore } from './store/useTacticalStore';
-import { User, LogOut, ArrowLeft, Sun, Moon, Globe, Map, PanelRightClose, PanelRightOpen, Database } from 'lucide-react';
+import { User, LogOut, ArrowLeft, Sun, Moon, Globe, Map, PanelRightClose, PanelRightOpen, Database, Activity } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -121,6 +122,21 @@ export function App() {
   } = useTacticalStore();
 
   const isDark = theme === 'dark';
+
+  // Navigation Tabs: 'triage' (Analyst Workbench) vs 'map' (Macro 3D Command & Micro Detail)
+  const isResponsable = useMemo(() => {
+    return (currentUser || '').trim().toLowerCase() === 'responsable';
+  }, [currentUser]);
+
+  const [activeTab, setActiveTab] = useState<'triage' | 'map'>('map');
+
+  // Automatic default landing view per RBAC role: analista -> triage, responsable -> map
+  useEffect(() => {
+    if (currentUser) {
+      const isLead = (currentUser || '').trim().toLowerCase() === 'responsable';
+      setActiveTab(isLead ? 'map' : 'triage');
+    }
+  }, [currentUser]);
 
   // Global Keyboard Shortcuts for Security Operations ([ESC], [M], [S])
   useEffect(() => {
@@ -276,16 +292,63 @@ export function App() {
             </div>
 
             {/* Environment Status Chip */}
-            <span className="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono border border-[#81c995]/40 bg-[#81c995]/10 text-[#81c995]">
+            {/* Environment Status Chip */}
+            <span className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono border border-[#81c995]/40 bg-[#81c995]/10 text-[#81c995]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#81c995]" />
               [HEALTHY]
             </span>
+
+            <span className={`hidden md:inline-block w-px h-3.5 ${isDark ? 'bg-[#3c4043]' : 'bg-[#dadce0]'}`} />
+
+            {/* Main Operational View Switcher Tabs (RBAC Optimized) */}
+            <div className={`flex items-center p-0.5 rounded border text-xs font-mono ${
+              isDark ? 'bg-[#282a2c] border-[#3c4043]' : 'bg-[#f8f9fa] border-[#dadce0]'
+            }`}>
+              <button
+                onClick={() => {
+                  selectIncident(null);
+                  setActiveTab('triage');
+                }}
+                className={`px-2.5 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  activeTab === 'triage'
+                    ? isDark
+                      ? 'bg-[#1e1f20] text-[#8ab4f8] border border-[#3c4043] shadow-sm'
+                      : 'bg-white text-[#1a73e8] border border-[#dadce0] shadow-sm'
+                    : isDark
+                    ? 'text-[#9aa0a6] hover:text-[#e8eaed]'
+                    : 'text-[#5f6368] hover:text-[#202124]'
+                }`}
+                title="Consola de Telemetría 9.15M de eventos y Triaje de Alertas [1]"
+              >
+                <Activity className="w-3 h-3 text-[#8ab4f8]" />
+                <span className="hidden sm:inline">1. TELEMETRÍA & TRIAJE</span>
+                <span className="sm:hidden">TRIAJE</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('map')}
+                className={`px-2.5 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  activeTab === 'map'
+                    ? isDark
+                      ? 'bg-[#1e1f20] text-[#81c995] border border-[#3c4043] shadow-sm'
+                      : 'bg-white text-[#1e8e3e] border border-[#dadce0] shadow-sm'
+                    : isDark
+                    ? 'text-[#9aa0a6] hover:text-[#e8eaed]'
+                    : 'text-[#5f6368] hover:text-[#202124]'
+                }`}
+                title="Centro de Mando Global 3D y Playbooks de Respuesta [2]"
+              >
+                <Globe className="w-3 h-3 text-[#81c995]" />
+                <span className="hidden sm:inline">2. MANDO GLOBAL 3D</span>
+                <span className="sm:hidden">MANDO 3D</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs">
           {/* Sidebar Expand / Collapse Toggle (Macro View) */}
-          {!selectedIncidentId && (
+          {!selectedIncidentId && activeTab === 'map' && (
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
               className={`p-1 px-2 rounded border transition cursor-pointer flex items-center gap-1.5 text-[11px] ${
@@ -344,11 +407,11 @@ export function App() {
             <User className="w-3 h-3 text-[#9aa0a6]" />
             <span className="text-[11px] font-medium font-mono">{currentUser}</span>
             <span className={`text-[9px] px-1 py-0.2 rounded border font-mono ${
-              currentUser === 'responsable'
+              isResponsable
                 ? 'border-[#81c995]/40 bg-[#81c995]/10 text-[#81c995]'
                 : 'border-[#8ab4f8]/40 bg-[#8ab4f8]/10 text-[#8ab4f8]'
             }`}>
-              {currentUser === 'responsable' ? '[LEAD]' : '[ANALYST]'}
+              {isResponsable ? '[LEAD]' : '[ANALYST]'}
             </span>
           </div>
 
@@ -367,13 +430,18 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Body with Framer Motion 3-Step Transitions */}
+      {/* Main Body with Framer Motion 3-Step Transitions or Telemetry Workbench */}
       <main
         className={`flex-1 flex flex-col relative w-full h-[calc(100vh-44px)] ${
-          selectedIncidentId ? 'overflow-y-auto' : 'overflow-hidden'
+          activeTab === 'triage' || selectedIncidentId ? 'overflow-y-auto' : 'overflow-hidden'
         }`}
       >
-        <AnimatePresence mode="wait">
+        {activeTab === 'triage' ? (
+          <div className="flex-1 w-full h-full overflow-y-auto">
+            <TelemetryTriageWorkbench />
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
           
           {/* ===================================================================
               STEP 2: The Global View (Macro)
@@ -605,6 +673,7 @@ export function App() {
           )}
 
         </AnimatePresence>
+        )}
       </main>
 
       {/* Step 4 Forensic Audit Modal */}

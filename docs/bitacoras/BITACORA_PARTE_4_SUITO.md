@@ -216,3 +216,19 @@ probar login + flujo completo.
        - Día 29 (05/10): 394.364 eventos reales (Ransomware Malaka Locker en 25 hosts).
   4. **Suite de Autoevaluación del Jurado**:
      - Ejecución de `scripts/test_evaluacion_jurado.py` con **5/5 PASS (Estado: Apto para 10/10)**.
+
+---
+
+### [2026-10-15 13:45 UTC] — Conexión de Telemetría Triage Workbench y Conmutación de Roles RBAC en Frontend
+
+- **Acción**: Integración completa de `TelemetryTriageWorkbench` en `App.tsx` y resolución de la conmutación de vistas diferenciada entre `analista` y `responsable`:
+  1. **Enrutamiento por Rol (RBAC Default Landing)**:
+     - El rol `analista` aterriza automáticamente en la pestaña `[1. TELEMETRÍA & TRIAJE]`, con acceso directo al buscador de eventos (4 filtros `user`, `host`, `source`, `from`/`to`), paginación y triaje de alertas con notas de caso.
+     - El rol `responsable` aterriza automáticamente en la pestaña `[2. MANDO GLOBAL 3D]`, con visión macro orbital, topología de movimiento lateral, playbooks de respuesta activa eBPF/Wazuh y firma pericial.
+  2. **Conmutador de Pestañas Táctico en Top Bar**:
+     - Barra de navegación enterprise (`[1. TELEMETRÍA & TRIAJE]` y `[2. MANDO GLOBAL 3D]`) que permite cambiar de entorno en 1 clic manteniendo la sesión activa.
+  3. **Normalización de Casing en Zustand**:
+     - Corrección de la persistencia de sesión en `useTacticalStore.ts` y comprobaciones `isResponsable` en `App.tsx` para evitar discrepancias de mayúsculas/minúsculas.
+  4. **Verificación de Compilación y Suites**:
+     - `npm run build` en `tactical-ui`: **0 errores** (construcción limpia en 18.19s).
+     - `python scripts/test_evaluacion_jurado.py`: **5/5 PASS (Estado: Apto 10/10)**.

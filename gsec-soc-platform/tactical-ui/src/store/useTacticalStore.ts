@@ -210,7 +210,7 @@ export const useTacticalStore = create<TacticalState>((set, get) => ({
   isAuthenticated: Boolean(getInitialOperator()),
   currentUser: getInitialOperator(),
   login: (analystId: string) => {
-    const cleanId = analystId.trim().toUpperCase() || 'OPERADOR-7';
+    const cleanId = analystId.trim().toLowerCase() || 'analista';
     if (typeof window !== 'undefined') {
       localStorage.setItem('tactical_operator', cleanId);
     }
