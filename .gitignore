@@ -25,6 +25,9 @@ bin/
 *.duckdb
 *.duckdb.tmp
 *.duckdb.wal
+*.db
+*.sqlite
+*.parquet
 
 # Generated telemetry JSON files (regenerate with: go run ./cmd/generator)
 gsec-soc-platform/api-engine/data/*.json
@@ -36,6 +39,17 @@ fw_rules.mock.log
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Editor and IDE configurations
 .vscode/
@@ -48,8 +62,11 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Challenge dataset & cloned upstream
+# Challenge dataset archives & local heavy outputs
 output/
+output-*/
+*.tar.gz
+*.csv.gz
+*.jsonl.gz
 malackathon-upstream/
 gsec-soc-platform/backend
-

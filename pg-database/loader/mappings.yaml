@@ -1,0 +1,61 @@
+# Ajustes del mapeo a OCSF. Todo es opcional: sin nada aqui se usan las heuristicas por defecto
+# (clase segun el nombre de la carpeta de la fuente + alias comunes de columnas).
+#
+# Flujo recomendado tras la primera carga (o antes, con los datos ya descargados):
+#   docker compose run --rm dataset-loader inspect            # ve que se mapea y que no
+#   (edita este fichero; esta montado en el contenedor, no hace falta reconstruir)
+#
+# Como se corrige despues una fuente ya cargada: el rol r/w no puede borrar en `ocsf`, asi que
+# hay que hacerlo como admin (queda auditado):
+#   DELETE FROM ocsf.event WHERE dataset_tag='public' AND source='firewall';
+#   DELETE FROM ocsf.load_log WHERE dataset_tag='public' AND source='firewall';
+#   DELETE FROM ocsf.dataset_state WHERE dataset_tag='public';
+#   docker compose run --rm dataset-loader
+
+ocsf_version: "1.3.0"      # tambien se puede fijar con OCSF_VERSION en el .env
+
+# Mapeos del dataset «Incidente en el GSEC». La clave es el nombre de la carpeta de la fuente
+# dentro de public/ o waves/waveN/. `class` fija la clase OCSF; `kind: context` marca datos de
+# referencia (inventario, feeds...) que se guardan tal cual en ocsf.context; `aliases` reemplaza
+# los alias por defecto de un campo canonico por las columnas reales de esa fuente.
+#
+# Solo se enumeran los alias que hay que corregir: los campos que no aparecen usan los alias
+# por defecto de ocsf.py. No se puede inventar un campo que el normalizador no use (se
+# consumiria sin guardarse); lo no mapeado queda igualmente en event.unmapped.
+sources:
+  # --- Datos de referencia (no son eventos) -----------------------------------------------
+  inventory:
+    kind: context               # users, hosts, departamentos, turnos, casos, socios...
+  contexto:
+    kind: context
+  extras:
+    kind: context               # geoip_synthetic, tickets, documentos
+  ti:
+    kind: context               # feed de IOCs
+
+  # --- Eventos ----------------------------------------------------------------------------
+  vpn:
+    class: authentication       # conexiones, auth, MFA y sesiones del concentrador VPN
+  winsec:
+    class: authentication       # registro de seguridad de Windows (logon/logoff/kerberos...)
+    aliases:
+      user:   [target_user, subject_user]   # no hay columna `user`
+      domain: [target_domain]
+  dbaudit:
+    aliases:
+      user:        [db_user]
+      device_host: [client_host]
+  sandbox:
+    aliases:
+      device_host: [vm]
+      src_ip:      [vm_ip]
+      user:        [submitted_by]
+  badges:
+    aliases:
+      device_host: [door_id]
+
+# Ejemplo de override de una fuente ya cargada (ver README): tras editar esto hay que borrar
+# como admin las filas de esa fuente en ocsf.event / ocsf.load_log / ocsf.dataset_state y
+# volver a lanzar el loader.
+#
+# Campos canonicos por clase: ver SPECIFIC y COMMON en ocsf.py (o la salida de `inspect`).

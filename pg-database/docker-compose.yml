@@ -1,0 +1,85 @@
+services:
+  postgres:
+    build: ./postgres
+    image: gsec-postgres-pgaudit:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?define POSTGRES_DB en .env}
+      DB_RO_USER: ${DB_RO_USER:?define DB_RO_USER en .env}
+      DB_RO_PASSWORD: ${DB_RO_PASSWORD:?define DB_RO_PASSWORD en .env}
+      DB_RW_USER: ${DB_RW_USER:?define DB_RW_USER en .env}
+      DB_RW_PASSWORD: ${DB_RW_PASSWORD:?define DB_RW_PASSWORD en .env}
+      TZ: ${TZ:-UTC}
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      # Estos dos van por linea de comandos: tienen prioridad incluso sobre ALTER SYSTEM.
+      - -c
+      - pgaudit.log=${PGAUDIT_LOG:-write,ddl,role}
+      - -c
+      - pgaudit.log_parameter=${PGAUDIT_LOG_PARAMETER:-off}
+    ports:
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pglogs:/var/log/postgresql          # logs JSON de auditoria (sobreviven a `down`)
+    healthcheck:
+      # -h 127.0.0.1: durante el initdb el servidor temporal solo escucha por socket,
+      # asi que el healthcheck no da "healthy" hasta que el servidor definitivo esta arriba.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+    shm_size: 256mb
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - gsec-net
+
+  # Servicio de un solo uso: descarga, normaliza a OCSF y carga. Es idempotente, asi que puede
+  # quedarse en el compose: en arranques posteriores sale enseguida ("dataset ya cargado").
+  dataset-loader:
+    build: ./loader
+    image: gsec-dataset-loader:1
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      DB_RW_USER: ${DB_RW_USER}
+      DB_RW_PASSWORD: ${DB_RW_PASSWORD}
+      DATASET_AUTOLOAD: ${DATASET_AUTOLOAD:-true}
+      DATASET_GIT_URL: ${DATASET_GIT_URL:-https://github.com/SergioCyber/malackathon-2026-incidente-gsec.git}
+      DATASET_GIT_REF: ${DATASET_GIT_REF:-}
+      DATASET_RELEASE_REPO: ${DATASET_RELEASE_REPO:-}
+      DATASET_TAG: ${DATASET_TAG:-}
+      DATASET_ONLY: ${DATASET_ONLY:-}
+      DATASET_WAVES: ${DATASET_WAVES:-auto}
+      DATASET_FROM_DIR: ${DATASET_FROM_DIR:-}
+      DATASET_PURGE: ${DATASET_PURGE:-false}
+      LOAD_IGNORE_ERRORS: ${LOAD_IGNORE_ERRORS:-false}
+      OCSF_VERSION: ${OCSF_VERSION:-1.3.0}
+      OCSF_MAPPINGS: /config/mappings.yaml
+    volumes:
+      - dataset:/data                                  # clon + descargas (cache entre ejecuciones)
+      - ./loader/mappings.yaml:/config/mappings.yaml:ro
+      # Modo pendrive/espejo sin internet: monta la copia y pon DATASET_FROM_DIR=/mirror
+      # - /Volumes/MALACKATHON:/mirror:ro
+    networks:
+      - gsec-net
+
+volumes:
+  pgdata:
+  pglogs:
+  dataset:
+
+networks:
+  gsec-net:
+    driver: bridge
