@@ -57,5 +57,6 @@ jobs:
           elif [ -d "./gsec-soc-platform/api-engine" ]; then
             cd ./gsec-soc-platform/api-engine
           fi
+          go run ./cmd/generator
           go build -v ./...
           go test -v ./...

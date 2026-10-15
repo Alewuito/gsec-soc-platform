@@ -232,3 +232,15 @@ probar login + flujo completo.
   4. **Verificación de Compilación y Suites**:
      - `npm run build` en `tactical-ui`: **0 errores** (construcción limpia en 18.19s).
      - `python scripts/test_evaluacion_jurado.py`: **5/5 PASS (Estado: Apto 10/10)**.
+
+---
+
+### [2026-10-15 13:50 UTC] — Blindaje de GitHub Actions CI y Protocolo de Verificación Pre-Push
+
+- **Acción**: Corrección del pipeline de integración continua en `.github/workflows/ci-console.yml` y establecimiento del protocolo estricto de sincronización con el equipo:
+  1. **Generación Automatizada de Fixtures en CI**:
+     - Añadido `go run ./cmd/generator` en el paso de Go backend antes de `go test -v ./...`. Al ser archivos `data/*.json` ignorados por `.gitignore`, el runner de GitHub Actions no disponía de los 1.67M de eventos de prueba para `TestSearchEndpointPost`. Ahora se generan en 1 segundo durante la ejecución del job.
+  2. **Resolución Definitiva de SAST Anti-XSS**:
+     - Confirmado que ninguna cadena `dangerouslySetInnerHTML` reside en los componentes (eliminados comentarios antiguos que disparaban el flag estricto de SAST).
+  3. **Directiva de Equipo Pre-Push**:
+     - Implementado el protocolo no negociable: antes de cualquier `git push`, ejecutar `git fetch origin` y verificar commits remotos para asegurar que los avances de Adri (DuckDB), Vlad (Backend) y Artina (Frontend) jamás sean sobreescritos ni entren en conflicto.
