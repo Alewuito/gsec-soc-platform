@@ -1,16 +1,18 @@
 # Tarea Parte 2 — Artina (Codex): Frontend Tactical UI & Consola de Analista
 
-> **Objetivo**: Integrar en la consola existente (`tactical-ui`) los requerimientos funcionales y de seguridad estrictos del **Reto 2 (Desarrollo Web)** y refactorizar el diseño al estándar pragmático **"Google Internal SecOps"**.  
+> **Objetivo**: Integrar en la consola existente (`tactical-ui`) los requerimientos funcionales y de seguridad estrictos del **Reto 2 (Desarrollo Web)** y refactorizar el diseño al estándar pragmático **"Google Internal SecOps"** siguiendo la **Interfaz de Colores de Análisis de Ciberseguridad**.  
 > **Directorio de trabajo principal**: `gsec-soc-platform/tactical-ui/`  
 > **Tecnologías**: React 18, Vite 6, TypeScript, Tailwind CSS, Framer Motion, Zustand.  
-> **Modelo de IA**: Codex
+> **Modelo de IA**: Codex  
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_2_ARTINA.md)
 
 ---
 
 ## 1. Misión Principal
 
 El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es:
-1. **Google Internal SecOps Design System**:
+1. **Interfaz de Colores de Ciberseguridad**:
+   - Respetar rigurosamente [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/paleta_ciberseguridad_soc.md).
    - Eliminar efectos sci-fi estridentes (cero emojis, cero brillos neón, cero degradados pesados).
    - Implementar tokens de superficie Google SecOps / Chronicle (`#131314` canvas, `#1e1f20` surface, `#282a2c` hover, `#3c4043` border).
    - Tipografía técnica y legible (`#e8eaed` primario, `#9aa0a6` secundario, `#5f6368` silenciado).
@@ -28,21 +30,30 @@ El jurado evaluará una consola accesible, reactiva, de alta densidad informativ
    - Grafo de red React Flow con nodos sobre tarjetas `#1e1f20` y mapa de calor de tácticas.
 6. **BLINDAJE ANTI-XSS (Crítico para la Nota)**:
    - El jurado inyectará user-agents y nombres de muestras maliciosas (ej. `<iframe src=//evil.example></iframe>`). Todo dato de telemetría debe renderizarse como texto plano escapado, **NUNCA con `dangerouslySetInnerHTML`**.
+7. **Mantenimiento de Bitácora Personal**:
+   - Registrar cada hito de desarrollo y correlación del caso del ENUNCIADO en `docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`. No toques los archivos de otros compañeros.
 
 ---
 
-## 2. Contrato API Inmutable (Puerto 8080)
+## 2. Gestión de Bitácora y Casos del ENUNCIADO a Documentar
 
-Tu frontend se conectará a `VITE_API_URL=http://localhost:8080` utilizando exactamente los schemas del archivo `docs/plan_equipo/PLAN_MAESTRO.md`.
+Cada vez que implementes o verifiques una vista o componente, añade una entrada en `docs/bitacoras/BITACORA_PARTE_2_ARTINA.md` con timestamp UTC describiendo:
+- **Protección del Analista (Anti-XSS)**: Cómo la interfaz neutraliza nombres de malware hostiles y strings de telemetría maliciosa.
+- **Visualización del Paciente Cero**: Representación de `lgarcia` y `ws-mal-017` en el visor de telemetría y en el mapa de calor MITRE.
+- **Grafo de Ataque**: Conexión entre `ws-mal-017`, `srv-files-01`, `db-intel-01` y `files.cloudbox-storage.example`.
+- **Triaje de Malaka Locker**: Cambio de estado de las alertas (`ALERTA-01` a `ALERTA-07`) y persistencia de notas forenses firmadas.
+- **Contención en Playbook Zero-Day**: Validación de las 4 compuertas (`CAPTURA`, `AISLAMIENTO`, `ENCLAVE`, `AUDITORÍA`).
 
 ---
 
 ## 3. Checklist Paso a Paso para Artina
 
-- [ ] **Paso 1**: Verificar que `tailwind.config.js` y `src/index.css` aplican la paleta pragmática Google SecOps.
-- [ ] **Paso 2**: Implementar la barra superior Google Cloud / SecOps (emblema GSEC, selector `gsec-soc-core-prod`, chip de estado `[HEALTHY]`, badge del rol `[IR_OPERATOR]`).
-- [ ] **Paso 3**: Asegurar que el login soporte conmutación rápida o formulario para `analista` y `responsable`.
-- [ ] **Paso 4**: Integrar la tabla de telemetría con los 4 filtros (`user`, `host`, `source`, `from`/`to`).
-- [ ] **Paso 5**: Conectar el triaje de alertas con selector de estado y notas de caso persistidas vía `PATCH /api/alerts/:id`.
-- [ ] **Paso 6**: Auditoría estricta anti-XSS (cero ocurrencias de `dangerouslySetInnerHTML`).
-- [ ] **Paso 7**: Ejecutar `npm run build` y certificar 0 errores TypeScript.
+- [ ] **Paso 1**: Registrar el inicio de jornada en `docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`.
+- [ ] **Paso 2**: Verificar que `tailwind.config.js` y `src/index.css` aplican la paleta pragmática Google SecOps.
+- [ ] **Paso 3**: Implementar la barra superior Google Cloud / SecOps (emblema GSEC, selector `gsec-soc-core-prod`, chip de estado `[HEALTHY]`, badge del rol `[IR_OPERATOR]`).
+- [ ] **Paso 4**: Asegurar que el login soporte conmutación rápida o formulario para `analista` y `responsable`.
+- [ ] **Paso 5**: Integrar la tabla de telemetría con los 4 filtros (`user`, `host`, `source`, `from`/`to`).
+- [ ] **Paso 6**: Conectar el triaje de alertas con selector de estado y notas de caso persistidas vía `PATCH /api/alerts/:id`.
+- [ ] **Paso 7**: Auditoría estricta anti-XSS (cero ocurrencias de `dangerouslySetInnerHTML`).
+- [ ] **Paso 8**: Ejecutar `npm run build` y certificar 0 errores TypeScript.
+- [ ] **Paso 9**: Actualizar `BITACORA_PARTE_2_ARTINA.md` con las evidencias de la interfaz.

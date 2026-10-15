@@ -9,23 +9,58 @@
 
 ### Track 1: Backend Go REST API Engine (Vlad - Antigravity)
 - **Alcance**: Servidor HTTP en Go Fiber (`api-engine` en puerto `8080`), consultas SQL 100% parametrizadas (`?`) sobre DuckDB, autenticación con 2 roles (`analista` y `responsable`), endpoints REST inmutables (`/api/auth/login`, `/api/events`, `/api/stats/timeline`, `/api/alerts`, `PATCH /api/alerts/:id`, `/api/incident/graph`) y suite de tests unitarios (`go test ./...`).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md).
 - **Cero Dependencia**: Puede verificarse directamente con `curl` o `go test`.
 
 ### Track 2: Analyst Console Frontend (Artina - Codex)
-- **Alcance**: Consola React + Vite + Zustand (`tactical-ui`), conexión a `http://localhost:8080`, pantalla de login de 2 roles, visor de línea temporal con 4 filtros (`user`, `host`, `source`, `from`/`to`), panel de triaje de alertas con notas de caso, grafo React Flow de movimiento lateral, mapa de calor MITRE ATT&CK, y aplicación estricta del **Google Internal SecOps Pragmatic Design System** (cero emojis, cero neon glows, cero `dangerouslySetInnerHTML`).
+- **Alcance**: Consola React + Vite + Zustand (`tactical-ui`), conexión a `http://localhost:8080`, pantalla de login de 2 roles, visor de línea temporal con 4 filtros (`user`, `host`, `source`, `from`/`to`), panel de triaje de alertas con notas de caso, grafo React Flow de movimiento lateral, mapa de calor MITRE ATT&CK, y aplicación estricta de la **Interfaz de Colores de Análisis de Ciberseguridad** (cero emojis, cero neon glows, cero `dangerouslySetInnerHTML`).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_2_ARTINA.md).
 - **Cero Dependencia**: Fallback local integrado para operar sin backend levantado.
 
 ### Track 3: DuckDB Data Engine & Live Threat Hunting (Adrián - OpenCode)
-- **Alcance**: Ingestión y mantenimiento de los 9.15M eventos en `incidente_gsec.duckdb`, creación de la vista obligatoria `VISTA_MUY_INTERESANTE`, enmascaramiento dinámico de datos sensibles TLP:RED (`inv_personas_objetivo_masked`), configuración de usuario evaluador `malackathon` (`Mlk.2026_xxxxxxx`), validación de `respuestas.json` (12/12) con el validador oficial, scripts de triaje para Oleada 1, 2 y 3 (`oleada1.json`, etc.) y redacción de `BITACORA.md`.
+- **Alcance**: Ingestión y mantenimiento de los 9.15M eventos en `incidente_gsec.duckdb`, creación de la vista obligatoria `VISTA_MUY_INTERESANTE`, enmascaramiento dinámico de datos sensibles TLP:RED (`inv_personas_objetivo_masked`), configuración de usuario evaluador `malackathon` (`Mlk.2026_xxxxxxx`), validación de `respuestas.json` (12/12) con el validador oficial, scripts de triaje para Oleada 1, 2 y 3 (`oleada1.json`, etc.).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md).
 - **Cero Dependencia**: Base de datos autónoma y ejecutable localmente con Python y DuckDB.
 
 ### Track 4: Coordinación, Despliegue Público, CI/CD y Documentación Legal (Suito - Antigravity & Cursor Pro)
-- **Alcance**: Creación y sincronización del repositorio oficial privado con los jueces (`SergioCyber` y `alegp-google`), pipeline CI/CD en `.github/workflows/ci-console.yml`, despliegue accesible con túnel seguro (Cloudflare Tunnel o ngrok), redacción de `ENTREGA.md` (modelo STRIDE y diagramas C4), y elaboración de los 3 documentos en `informe/` (Informe Técnico 6p, Resumen Ejecutivo 1p, Plan de Respuesta y Notificación INCIBE/AEPD 2p).
+- **Alcance**: Creación y sincronización del repositorio oficial privado con los jueces (`SergioCyber` y `alegp-google`), pipeline CI/CD en `.github/workflows/ci-console.yml`, despliegue accesible con túnel seguro (Cloudflare Tunnel o ngrok), redacción de `ENTREGA.md` (modelo STRIDE y diagramas C4), elaboración de los 3 documentos en `informe/` (Informe Técnico 6p, Resumen Ejecutivo 1p, Plan de Respuesta y Notificación INCIBE/AEPD 2p), y **consolidación final de las bitácoras en `BITACORA.md`**.
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_4_SUITO.md).
 - **Cero Dependencia**: Gobierna la integración continua y el cumplimiento normativo.
 
 ---
 
-## 2. Contratos Inmutables de la API (Puerto 8080)
+## 2. Protocolo de Bitácoras Paralelas (Zero Git-Conflict Rule)
+
+Para impedir colisiones de fusión en Git (`merge conflicts`) provocadas por 4 modelos/desarrolladores concurrentes:
+1. **Regla de Oro**: Ningún miembro edita directamente la bitácora de otro compañero ni el archivo raíz `BITACORA.md` durante el desarrollo activo.
+2. Cada parte dispone de un archivo exclusivo en `docs/bitacoras/`:
+   - Vlad -> `BITACORA_PARTE_1_VLAD.md`
+   - Artina -> `BITACORA_PARTE_2_ARTINA.md`
+   - Adrián -> `BITACORA_PARTE_3_ADRIAN.md`
+   - Suito -> `BITACORA_PARTE_4_SUITO.md`
+3. **Contenido Obligatorio en Cada Bitácora**:
+   - Marcas temporales UTC de cada hallazgo.
+   - Hipótesis formuladas y descartadas.
+   - Evidencias del caso (hashes, consultas SQL, IDs de evento, IPs, puertos).
+   - Acciones técnicas tomadas según el escenario descrito en el ENUNCIADO.
+4. **Consolidación Oficial**: Antes del cierre (19:30 peninsular), Suito une cronológicamente las 4 bitácoras en el fichero final `BITACORA.md` para el jurado.
+
+---
+
+## 3. Estándar Visual: Interfaz de Colores de Análisis de Ciberseguridad
+
+Todo el frontend y los informes deben ceñirse rigurosamente a la guía [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/paleta_ciberseguridad_soc.md):
+- **Superficies Mate Anti-Fatiga**: Canvas `#131314` (Google Dark Surface), tarjetas `#1e1f20`, hover `#282a2c`, bordes `#3c4043`.
+- **Acentos de Severidad NIST / Google SecOps**:
+  - `CRITICAL / ATTACK`: `#f28b82` (Coral mate, fondo `rgba(242, 139, 130, 0.12)`).
+  - `HIGH / ISOLATION`: `#fdd663` (Ámbar táctico, fondo `rgba(253, 214, 99, 0.12)`).
+  - `MEDIUM / INVESTIGATION`: `#8ab4f8` (Azul técnico, fondo `rgba(138, 180, 248, 0.12)`).
+  - `RESOLVED / NOMINAL`: `#81c995` (Verde salvia, fondo `rgba(129, 201, 149, 0.12)`).
+- **Prohibiciones Terminantes**: Cero emojis, cero brillos neón, cero degradados pesados, cero `dangerouslySetInnerHTML`.
+
+---
+
+## 4. Contratos Inmutables de la API (Puerto 8080)
 
 ### 1. Autenticación: `POST /api/auth/login`
 - **Request**:
@@ -140,7 +175,7 @@
 
 ---
 
-## 3. Estado de CI/CD y Verificación de Puertas de Seguridad
+## 5. Estado de CI/CD y Verificación de Puertas de Seguridad
 
 El pipeline `.github/workflows/ci-console.yml` ya está integrado y configurado:
 - Puerta 1: `python3 starter-kit/validar_respuestas.py respuestas.json` (Validado con 0 errores).

@@ -3,7 +3,8 @@
 > **Objetivo**: Desarrollar y servir la API REST de alto rendimiento en Go Fiber (`api-engine` escuchando en el puerto `8080`), consumiendo la base de datos `incidente_gsec.duckdb` preparada por Adrián, garantizando autenticación por roles, consultas 100% parametrizadas (anti-inyección SQL) y cumplimiento estricto de los contratos JSON.  
 > **Directorio de trabajo principal**: `gsec-soc-platform/api-engine/`  
 > **Base de Datos de consulta**: `incidente_gsec.duckdb` (modo lectura de telemetría)  
-> **Modelo de IA**: Antigravity (Google DeepMind)
+> **Modelo de IA**: Antigravity (Google DeepMind)  
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md)
 
 ---
 
@@ -28,10 +29,35 @@ Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`
    - Servir la topología de nodos y aristas con las técnicas MITRE ATT&CK identificadas.
 7. **Suite de Pruebas Automatizadas (`go test ./...`)**:
    - Garantizar que todos los tests unitarios pasen en el pipeline de GitHub Actions (`ci-console.yml`).
+8. **Mantenimiento de Bitácora Personal**:
+   - Registrar cada hito de desarrollo y correlación del caso del ENUNCIADO en `docs/bitacoras/BITACORA_PARTE_1_VLAD.md`. No toques los archivos de otros compañeros.
 
 ---
 
-## 2. Contratos Inmutables de la API (Puerto 8080)
+## 2. Gestión de Bitácora y Casos del ENUNCIADO a Documentar
+
+Cada vez que implementes o verifiques una ruta, añade una entrada en `docs/bitacoras/BITACORA_PARTE_1_VLAD.md` con timestamp UTC describiendo:
+- **Paciente Cero y Vector**: Cómo la API responde ante consultas de `user=lgarcia` y `host=ws-mal-017` mostrando la ejecución inicial del phishing el 11/09.
+- **Canal C2**: Tráfico proxy hacia `api.telemetry-sync.example` (34.298 peticiones) comenzando a las 07:20:00 UTC.
+- **Acceso a LSASS**: Evento ID 4656/4663 con máscara `0x1010` sobre `lsass.exe` que roba la cuenta `adm_lab`.
+- **Movimiento Lateral y Backup Intel**: Acceso SMB a `srv-files-01` y lectura de `backup_intel.ps1` con la cuenta `svc_intel_backup`.
+- **Exfiltración Masiva**: Agregación de 184.230 registros y 1.38 GB (276 partes de 5 MB) transferidos a `files.cloudbox-storage.example`.
+- **Ransomware Malaka Locker**: 25 equipos infectados con `malaka_svc.exe` el 05/10 hasta la contención a las 02:58 UTC.
+
+---
+
+## 3. Interfaz de Colores de Ciberseguridad (Data Engine / API)
+
+Al retornar payloads JSON que contengan colores de severidad o metadatos de taxonomía, adhiérete a [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta\Malackathon\docs\paleta_ciberseguridad_soc.md):
+- `critical`: Coral Rojo `#f28b82` (Malaka Locker, LSASS dump).
+- `high`: Ámbar `#fdd663` (Aislamiento eBPF, sospecha de exfiltración).
+- `medium`: Azul Técnico `#8ab4f8` (Técnicas MITRE, auditoría nominal).
+- `low`: Gris / Metadato `#9aa0a6` (IPs de inventario, tickets).
+- `resolved`: Verde Salvia `#81c995` (Incidente mitigado).
+
+---
+
+## 4. Contratos Inmutables de la API (Puerto 8080)
 
 Tu código debe responder exactamente a estas rutas y estructuras JSON:
 
@@ -50,21 +76,10 @@ Tu código debe responder exactamente a estas rutas y estructuras JSON:
     }
   }
   ```
-- **Response (401 Unauthorized)**:
-  ```json
-  { "error": "Credenciales inválidas" }
-  ```
 
 ### B. Explorador de Telemetría: `GET /api/events`
-- **Query Params**:
-  - `user`: filtro de usuario (ej. `lgarcia`, `pnavarrol`, `adm_lab`)
-  - `host`: filtro de equipo (ej. `ws-mal-017`, `srv-files-01`)
-  - `source`: filtro de origen (`windows_security`, `firewall`, `vpn`, `dns`, `proxy`, `email`, `db_audit`)
-  - `from`: fecha inicio ISO-8601 UTC (ej. `2026-09-11T00:00:00Z`)
-  - `to`: fecha fin ISO-8601 UTC (ej. `2026-10-15T23:59:59Z`)
-  - `limit`: entero (por defecto 50 o 100)
-  - `offset`: entero (por defecto 0)
-- **Implementación SQL Segura (Anti-SQLi)**:
+- **Query Params**: `?user=&host=&source=&from=2026-09-11T00:00:00Z&to=2026-10-15T23:59:59Z&limit=50&offset=0`
+- **Implementación Segura con Parámetros**:
   ```go
   query := "SELECT event_id, ts, source, user_id, host_id, action, severity, mitre_technique, raw_summary FROM telemetry_events WHERE 1=1"
   var args []interface{}
@@ -79,122 +94,15 @@ Tu código debe responder exactamente a estas rutas y estructuras JSON:
   query += " ORDER BY ts DESC LIMIT ? OFFSET ?"
   args = append(args, limit, offset)
   ```
-- **Response (200 OK)**:
-  ```json
-  {
-    "total": 9156675,
-    "items": [
-      {
-        "event_id": "evt_proxy_001",
-        "timestamp": "2026-09-11T07:20:00Z",
-        "source": "proxy",
-        "user": "lgarcia",
-        "host": "ws-mal-017",
-        "action": "allow",
-        "severity": "critical",
-        "mitre_technique": "T1071.001",
-        "raw_summary": "POST https://api.telemetry-sync.example/api/v2/telemetry/..."
-      }
-    ]
-  }
-  ```
-
-### C. Estadísticas Temporales: `GET /api/stats/timeline`
-- **Response (200 OK)**:
-  ```json
-  {
-    "buckets": [
-      { "timestamp": "2026-09-11T00:00:00Z", "total_events": 305120, "anomaly_score": 0.85, "alerts_count": 4 },
-      { "timestamp": "2026-09-17T00:00:00Z", "total_events": 312450, "anomaly_score": 0.92, "alerts_count": 8 },
-      { "timestamp": "2026-09-21T00:00:00Z", "total_events": 410200, "anomaly_score": 0.95, "alerts_count": 12 },
-      { "timestamp": "2026-10-05T00:00:00Z", "total_events": 489210, "anomaly_score": 0.99, "alerts_count": 28 }
-    ]
-  }
-  ```
-
-### D. Alertas y Triaje: `GET /api/alerts` & `PATCH /api/alerts/:id`
-- **GET /api/alerts (200 OK)**:
-  ```json
-  {
-    "alerts": [
-      {
-        "id": "INC-01",
-        "title": "Phishing Initial Access & First C2 Beacon",
-        "timestamp": "2026-09-11T07:20:00Z",
-        "host": "ws-mal-017",
-        "user": "lgarcia",
-        "severity": "critical",
-        "mitre_tactic": "Initial Access",
-        "mitre_technique": "T1566.002",
-        "status": "nueva",
-        "notes": "Implante wupdsvc.dll iniciado via PoC_CVE-2026-4418.sln.lnk",
-        "updated_by": "sistema"
-      },
-      {
-        "id": "INC-02",
-        "title": "LSASS Memory Dump & Credential Theft",
-        "timestamp": "2026-09-11T07:35:00Z",
-        "host": "ws-mal-017",
-        "user": "lgarcia",
-        "severity": "critical",
-        "mitre_tactic": "Credential Access",
-        "mitre_technique": "T1003.001",
-        "status": "en_investigacion",
-        "notes": "Acceso 0x1010 sobre lsass.exe por wupdsvc.dll. Cuenta comprometida: adm_lab",
-        "updated_by": "analista"
-      },
-      {
-        "id": "INC-03",
-        "title": "Intel Vault Exfiltration to Cloud Storage",
-        "timestamp": "2026-09-21T01:50:00Z",
-        "host": "srv-files-01",
-        "user": "svc_intel_backup",
-        "severity": "critical",
-        "mitre_tactic": "Exfiltration",
-        "mitre_technique": "T1567.002",
-        "status": "en_investigacion",
-        "notes": "1.38 GB (184.230 registros) exfiltrados en 276 partes a files.cloudbox-storage.example",
-        "updated_by": "analista"
-      },
-      {
-        "id": "INC-04",
-        "title": "Malaka Locker Ransomware Deployment",
-        "timestamp": "2026-10-05T02:40:00Z",
-        "host": "ws-mal-017",
-        "user": "adm_lab",
-        "severity": "critical",
-        "mitre_tactic": "Impact",
-        "mitre_technique": "T1486",
-        "status": "cerrada",
-        "notes": "Contenido a las 02:58 UTC via regla Deny-Quarantine-VLAN21-22 en 25 equipos.",
-        "updated_by": "responsable"
-      }
-    ]
-  }
-  ```
-- **PATCH /api/alerts/:id Request Body**:
-  ```json
-  {
-    "status": "en_investigacion",
-    "notes": "Confirmado balizamiento cada 30 min por analista de guardia.",
-    "updated_by": "analista"
-  }
-  ```
-- **PATCH /api/alerts/:id Response (200 OK)**:
-  Devuelve el objeto de la alerta actualizado con HTTP 200.
-
-### E. Grafo de Movimiento Lateral: `GET /api/incident/graph`
-- Devuelve nodos (`workstation`, `server`, `db`, `c2`, `cloud`), aristas con técnicas MITRE, y el `mitre_heatmap`.
 
 ---
 
-## 3. Checklist Paso a Paso para Vlad
+## 5. Checklist Paso a Paso para Vlad
 
-- [ ] **Paso 1**: Verificar que `gsec-soc-platform/api-engine` compila limpiamente con `go build ./...`.
-- [ ] **Paso 2**: Implementar el middleware CORS para autorizar peticiones desde `http://localhost:5173`.
-- [ ] **Paso 3**: Implementar el handler `POST /api/auth/login` validando roles `analista` y `responsable`.
-- [ ] **Paso 4**: Implementar el handler `GET /api/events` con consultas SQL preparadas (`?`) sobre DuckDB.
-- [ ] **Paso 5**: Implementar el handler `GET /api/stats/timeline` con agregación por fecha.
-- [ ] **Paso 6**: Implementar `GET /api/alerts` y `PATCH /api/alerts/:id` con persistencia en memoria/SQLite.
-- [ ] **Paso 7**: Implementar `GET /api/incident/graph` devolviendo la topología forense completa.
-- [ ] **Paso 8**: Ejecutar `go test -v ./...` y verificar que el 100% de los tests pasan.
+- [ ] **Paso 1**: Registrar el inicio de jornada en `docs/bitacoras/BITACORA_PARTE_1_VLAD.md`.
+- [ ] **Paso 2**: Asegurar CORS para `http://localhost:5173`.
+- [ ] **Paso 3**: Implementar el controlador `POST /api/auth/login` con roles `analista` y `responsable`.
+- [ ] **Paso 4**: Implementar el controlador `GET /api/events` con consultas preparadas anti-SQLi.
+- [ ] **Paso 5**: Implementar `GET /api/stats/timeline`, `GET /api/alerts`, `PATCH /api/alerts/:id` y `GET /api/incident/graph`.
+- [ ] **Paso 6**: Ejecutar `go test -v ./...` y verificar 100% PASS.
+- [ ] **Paso 7**: Actualizar `BITACORA_PARTE_1_VLAD.md` con las evidencias de las pruebas.
