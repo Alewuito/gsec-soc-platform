@@ -1,0 +1,30 @@
+# Ajustes del mapeo a OCSF. Todo es opcional: sin nada aqui se usan las heuristicas por defecto
+# (clase segun el nombre de la carpeta de la fuente + alias comunes de columnas).
+#
+# Flujo recomendado tras la primera carga (o antes, con los datos ya descargados):
+#   docker compose run --rm dataset-loader inspect            # ve que se mapea y que no
+#   (edita este fichero; esta montado en el contenedor, no hace falta reconstruir)
+#
+# Como se corrige despues una fuente ya cargada: el rol r/w no puede borrar en `ocsf`, asi que
+# hay que hacerlo como admin (queda auditado):
+#   DELETE FROM ocsf.event WHERE dataset_tag='public' AND source='firewall';
+#   DELETE FROM ocsf.load_log WHERE dataset_tag='public' AND source='firewall';
+#   DELETE FROM ocsf.dataset_state WHERE dataset_tag='public';
+#   docker compose run --rm dataset-loader
+
+ocsf_version: "1.3.0"      # tambien se puede fijar con OCSF_VERSION en el .env
+
+sources: {}
+# Ejemplo (clave = nombre de la carpeta de la fuente dentro de public/ o waves/waveN/):
+# sources:
+#   firewall:
+#     class: network_activity     # network_activity | http_activity | dns_activity | authentication
+#                                 # | process_activity | file_activity | base_event
+#     aliases:                    # campo canonico -> columnas reales (REEMPLAZA los alias por defecto)
+#       src_ip:   [ip_origen]
+#       dst_ip:   [ip_destino]
+#       action:   [accion_fw]
+#   contexto:
+#     kind: context               # datos de referencia: se guardan tal cual en ocsf.context
+#
+# Campos canonicos por clase: ver SPECIFIC y COMMON en ocsf.py (o la salida de `inspect`).
