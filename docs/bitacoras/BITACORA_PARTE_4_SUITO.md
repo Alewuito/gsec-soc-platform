@@ -167,3 +167,30 @@ probar login + flujo completo.
 - **Resultado de Validación**:
   - `python starter-kit/validar_respuestas.py respuestas.json`: **1 fichero válido, 0 errores**.
   - Documentos listos para defensa y entrega al jurado (`SergioCyber` y `alegp-google`).
+
+---
+
+### [2026-10-15 13:25 UTC] — Especificación Técnica RBAC, Workbench de Telemetría y Suite de Evaluación del Jurado
+
+- **Acción**: Resolución definitiva de la ambigüedad operativa entre los roles `analista` y `responsable`, creación de especificación técnica vinculante y desarrollo de herramientas de verificación:
+  1. **Especificación Técnica Maestra (`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`)**:
+     - Definición de la matriz de control de acceso (RBAC) conforme a NIST SP 800-61r2 y Google SecOps.
+     - Separación de vistas de aterrizaje por rol: `analista` aterriza directamente en la Consola Operativa de Telemetría y Triaje (4 filtros, tabla de eventos, triaje preliminar a `en_investigacion`, notas); `responsable` aterriza en el Centro de Mando Global (Globo 3D, Blast Radius, SOAR activo, cierre `cerrada` y firma pericial).
+     - Restricción estricta en Backend: HTTP 403 Forbidden para analistas que intenten cerrar alertas o ejecutar contención de red.
+     - Contrato de aislamiento con la base de datos de Adrián: `incidente_gsec.duckdb` es de SOLO LECTURA; el estado de triaje y notas se persiste en almacenamiento desacoplado.
+  2. **Componente de Consola Operativa (`TelemetryTriageWorkbench.tsx`)**:
+     - Desarrollado y compilado sin errores en `gsec-soc-platform/tactical-ui/src/components/telemetry/`.
+     - 4 filtros operativos (`user`, `host`, `source`, `from`/`to`) con tabla de eventos, paginación y renderizado escapado anti-XSS (0 `dangerouslySetInnerHTML`).
+     - Triaje de alertas con candado visual y botón `CERRADA` inhabilitado para el rol `analista`.
+     - Sistema de notas de caso forense con autor y timestamp en tiempo real.
+  3. **Suite de Simulación de Evaluación del Jurado (`scripts/test_evaluacion_jurado.py`)**:
+     - Automatización de los 5 controles de evaluación del tribunal:
+       - Control 1: Validación de `respuestas.json` con `validar_respuestas.py` -> **PASS (0 errores)**.
+       - Control 2: Auditoría SAST Anti-XSS en código fuente -> **PASS (0 dangerouslySetInnerHTML)**.
+       - Control 3: Suite de pruebas del backend Go (`go test -v ./...`) -> **PASS (15/15 tests)**.
+       - Control 4: Compilación y tipado de React (`npm run build`) -> **PASS (0 errores)**.
+       - Control 5: Integridad de entregables regulatorios y STRIDE -> **PASS**.
+  4. **Generador y Validador de Oleadas en Vivo (`scripts/generar_oleada_template.py`)**:
+     - Script CLI preparado para generar `oleada1.json`, `oleada2.json`, `oleada3.json` y validarlas automáticamente contra el esquema oficial en segundos.
+  5. **Actualización de Enlace en `respuestas.json`**:
+     - Corregido el enlace de repositorio a `https://github.com/Alewuito/gsec-soc-platform`.
