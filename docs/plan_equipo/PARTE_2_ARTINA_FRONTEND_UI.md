@@ -24,7 +24,7 @@ El backend `http://localhost:8080` no es un requisito durante el desarrollo.
 La conexión real se valida únicamente en la Fase 5 mediante el adaptador
 `HttpApiClient`.
 
-El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es:
+El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es seguir estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
 1. **Interfaz de Colores de Ciberseguridad**:
    - Respetar rigurosamente [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/paleta_ciberseguridad_soc.md).
    - Eliminar efectos sci-fi estridentes (cero emojis, cero brillos neón, cero degradados pesados).
@@ -32,10 +32,14 @@ El jurado evaluará una consola accesible, reactiva, de alta densidad informativ
    - Tipografía técnica y legible (`#e8eaed` primario, `#9aa0a6` secundario, `#5f6368` silenciado).
    - Acentos semánticos Material Dark (`#8ab4f8` azul técnico, `#f28b82` rojo amenaza, `#fdd663` ámbar advertencia, `#81c995` verde resuelto).
    - Badges de atajos de teclado monospace en controles principales (`[ESC]`, `[1-4]`, `[M]`, `[⌘K]`).
-2. **Login con 2 Roles (`POST /api/auth/login`)**:
-   - Pantalla de acceso y control de permisos:
-     - `analista` / `Analista_GSEC.2026`: rol `analista` (acceso a visor temporal, triaje a `en_investigacion` y añadir notas).
-     - `responsable` / `Lead_GSEC.2026`: rol `responsable` (acceso total, cierre de alertas `cerrada` y mitigación SOAR).
+2. **Diferenciación de Vistas por Rol en el Login (`POST /api/auth/login`)**:
+   - **Rol `analista` (`analista` / `Analista_GSEC.2026`)**:
+     - **Vista de Aterrizaje Inmediato**: Consola Operativa de Telemetría y Triaje (Línea temporal con 4 filtros, tabla de eventos, triaje preliminar a `en_investigacion` y notas de caso).
+     - **Restricción**: Botones de contención SOAR (`Aislar Host`, `XDP Drop`) y cierre de alerta (`cerrada`) deshabilitados visualmente con badge `[REQUIERE ROL RESPONSABLE]`.
+   - **Rol `responsable` (`responsable` / `Lead_GSEC.2026`)**:
+     - **Vista de Aterrizaje Inmediato**: Centro de Mando Estratégico (Globo 3D / Mapamundi 2D, Blast Radius de impacto, alertas críticas).
+     - **Permisos Totales**: Botones SOAR 100% operativos, cierre de alertas (`cerrada`) habilitado, firma del dictamen pericial forense y visor de notificaciones legales AEPD/INCIBE.
+   - Pestañas superiores en `App.tsx` para permitir cambiar de vista respetando siempre las restricciones del rol: `[1. Telemetría & Triaje]`, `[2. Mando Global 3D]`, `[3. Threat Hunting SQL]`, `[4. Dossier Legal]`.
 3. **Línea Temporal con 4 Filtros (`GET /api/events`)**:
    - Tabla interactiva con filtros por usuario (`user`), equipo (`host`), origen (`source`) y rango temporal (`from`/`to`).
 4. **Alertas con Triaje y Notas de Caso (`GET /api/alerts` & `PATCH /api/alerts/:id`)**:

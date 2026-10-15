@@ -21,26 +21,32 @@ el resto del equipo apagado.
 
 ## 1. Misión Principal
 
-Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`VISTA_MUY_INTERESANTE`) y el enmascaramiento TLP:RED. **Tu responsabilidad se concentra en el Motor de API en Go (Reto 2)**:
+Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`VISTA_MUY_INTERESANTE`) y el enmascaramiento TLP:RED. **Tu responsabilidad se concentra en el Motor de API en Go (Reto 2)** siguiendo estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
 1. **Servidor HTTP Go Fiber en Puerto 8080**:
    - Escuchar en `0.0.0.0:8080` (o `localhost:8080`) con CORS habilitado para `http://localhost:5173`.
-2. **Autenticación con 2 Roles (`POST /api/auth/login`)**:
-   - Soporte para credenciales de entorno o fijas:
+2. **Autenticación y Middleware RBAC (`POST /api/auth/login`)**:
+   - Soporte para credenciales oficiales:
      - `analista` / `Analista_GSEC.2026` (Rol: `analista`, permisos de lectura de eventos y triaje a `en_investigacion`).
      - `responsable` / `Lead_GSEC.2026` (Rol: `responsable`, permisos completos, cierre de alertas `cerrada` y mitigación SOAR).
    - Generación de token de sesión o JWT devuelto en la respuesta JSON.
+   - **Middleware `RequireRole`**: Validar cabecera `Authorization: Bearer <token>` o `X-User-Role`.
+     - Si `analista` intenta `PATCH /api/alerts/:id` con `status: "cerrada"` -> Devolver **403 Forbidden**.
+     - Si `analista` intenta `POST /api/containment` -> Devolver **403 Forbidden**.
 3. **Explorador de Telemetría Filtrable (`GET /api/events`)**:
-   - Lectura de eventos desde DuckDB o vistas analíticas con soporte para parámetros query: `user`, `host`, `source`, `from`, `to`, `limit` (default 50), `offset` (default 0).
+   - Lectura de eventos desde DuckDB o vistas analíticas con soporte para 4 parámetros query del enunciado: `user`, `host`, `source`, `from`, `to`, `limit` (default 50), `offset` (default 0).
    - **CRÍTICO DE SEGURIDAD**: Todas las consultas SQL a DuckDB **deben usar parámetros preparados (`?`)**. Jamás concatenar cadenas (`fmt.Sprintf("... WHERE user = '%s'", u)`) para evitar que el jurado descuente puntos por SQL Injection.
 4. **Agregación Temporal de Volumen (`GET /api/stats/timeline`)**:
    - Devolver conteos agregados por buckets temporales (días u horas) para alimentar el DVR scrubber y detectar los picos anómalos (11/09 balizamiento inicial, 17/09 movimiento lateral, 21/09 exfiltración 1.38 GB, 05/10 ransomware).
-5. **Triaje de Alertas y Notas (`GET /api/alerts` & `PATCH /api/alerts/:id`)**:
+5. **Triaje de Alertas y Notas (`GET /api/alerts`, `PATCH /api/alerts/:id` y `POST /api/alerts/:id/notes`)**:
    - Almacenar y actualizar el estado de las alertas (`nueva`, `en_investigacion`, `cerrada`) y el historial de notas añadidas por los analistas.
+   - Persistir este estado en un almacén separado (`data/triage.json` o SQLite) sin modificar las tablas de DuckDB de Adrián.
 6. **Grafo de Movimiento Lateral y MITRE (`GET /api/incident/graph`)**:
    - Servir la topología de nodos y aristas con las técnicas MITRE ATT&CK identificadas.
-7. **Suite de Pruebas Automatizadas (`go test ./...`)**:
+7. **Contención Activa SOAR (`POST /api/containment`)**:
+   - Solo ejecutable por el rol `responsable` (403 Forbidden para analista).
+8. **Suite de Pruebas Automatizadas (`go test ./...`)**:
    - Garantizar que todos los tests unitarios pasen en el pipeline de GitHub Actions (`ci-console.yml`).
-8. **Mantenimiento de Bitácora Personal**:
+9. **Mantenimiento de Bitácora Personal**:
    - Registrar cada hito de desarrollo y correlación del caso del ENUNCIADO en `docs/bitacoras/BITACORA_PARTE_1_VLAD.md`. No toques los archivos de otros compañeros.
 
 ---
