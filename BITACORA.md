@@ -1,4 +1,4 @@
-# BITÁCORA de investigación — Equipo: <nombre del equipo>
+# BITÁCORA de investigación — Equipo: <Extremoblando>
 
 > Una entrada por avance relevante, en orden cronológico. Los *commits* de este fichero son
 > vuestras marcas temporales: no hace falta poner la hora exacta, pero sí el orden y el porqué.
