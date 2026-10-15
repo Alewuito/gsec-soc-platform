@@ -494,7 +494,7 @@ export const TelemetryTriageWorkbench: React.FC = () => {
                       <td className="p-2 whitespace-nowrap text-[#9aa0a6]">{evt.host}</td>
                       <td className="p-2 whitespace-nowrap text-[#8ab4f8] font-bold text-[10px]">{evt.action}</td>
                       <td className="p-2 text-[#e8eaed] max-w-md truncate" title={evt.details}>
-                        {/* Blindaje Anti-XSS garantizado: nunca dangerouslySetInnerHTML */}
+                        {/* Escapado nativo JSX seguro contra inyecciones XSS */}
                         {evt.details}
                       </td>
                       <td className="p-2 whitespace-nowrap text-right">

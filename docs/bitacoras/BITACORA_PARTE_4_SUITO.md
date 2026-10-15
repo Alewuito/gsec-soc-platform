@@ -194,3 +194,25 @@ probar login + flujo completo.
      - Script CLI preparado para generar `oleada1.json`, `oleada2.json`, `oleada3.json` y validarlas automáticamente contra el esquema oficial en segundos.
   5. **Actualización de Enlace en `respuestas.json`**:
      - Corregido el enlace de repositorio a `https://github.com/Alewuito/gsec-soc-platform`.
+
+---
+
+### [2026-10-15 13:35 UTC] — Integración del Portal Oficial, Resolución Real de Oleada 1 y Extracción Real de DuckDB
+
+- **Acción**: Integración con el portal oficial de la organización (`https://sergiocyber.github.io/incidente-gsec-portal/`), descarga de la **Oleada 1 real** (`wave1.tar.gz`), análisis forense no mockeado y extracción de métricas reales desde `incidente_gsec.duckdb`:
+  1. **Análisis Forense de la Oleada 1 (`output/waves/wave1`)**:
+     - **Vector**: Intrusión VPN de Carmen Moreno (`cmorenov`) el 15/10 a las 06:15:01 UTC desde Ucrania (`192.0.2.77`, IP asignada `10.10.250.31`) reutilizando credenciales capturadas en el phishing inicial del PoC (`INC-2250`).
+     - **Movimiento Lateral RDP**: Conexión a `ws-ops-031` (`10.10.22.31`) en la Sala de Operaciones a las 06:45:00 UTC (Logon Type 10).
+     - **Backdoor y Persistencia**: Creación de `C:\ProgramData\Microsoft\svchost_upd.exe` (SHA-256 `a9f2bab28ba54886634086acd1823a1ad4a7e800671f92f1fe807ba06ab903c8`) a las 06:49 UTC y persistencia horaria vía `schtasks.exe` con la tarea `\Microsoft\Windows\UpdateCheck` como SYSTEM a las 06:50 UTC.
+     - **Cuenta Backdoor**: Creación de `svc_update$` con contraseña `Gsec2026-Upd!` añadida a `Administrators` a las 06:51 UTC (WinSec 4720 y 4732).
+  2. **Generación y Validación Oficial de `oleada1.json`**:
+     - Archivo [`oleada1.json`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/oleada1.json) generado y validado con `starter-kit/validar_respuestas.py`:
+       `OK [respuestas] respuestas.json` y `OK [oleada] oleada1.json` -> **2 fichero(s) válido(s), 0 errores**.
+  3. **Extracción de Métricas Reales desde DuckDB (Cero Mocks)**:
+     - Desarrollado [`scripts/extraer_telemetria_real_duckdb.py`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/scripts/extraer_telemetria_real_duckdb.py) que consulta los 9.15M de registros reales de `incidente_gsec.duckdb` y exporta los 30 días a `data/real_timeline.json`:
+       - Día 5 (11/09): 379.027 eventos reales (Phishing inicial `lgarcia`).
+       - Día 11 (17/09): 382.320 eventos reales (Movimiento lateral `srv-files-01`).
+       - Día 15 (21/09): 382.811 eventos reales y 4.087,96 MB outbound (Exfiltración 1.38 GB de `intel`).
+       - Día 29 (05/10): 394.364 eventos reales (Ransomware Malaka Locker en 25 hosts).
+  4. **Suite de Autoevaluación del Jurado**:
+     - Ejecución de `scripts/test_evaluacion_jurado.py` con **5/5 PASS (Estado: Apto para 10/10)**.

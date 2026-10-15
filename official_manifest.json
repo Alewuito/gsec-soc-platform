@@ -1,0 +1,335 @@
+{
+  "assets": [
+    {
+      "files": 31,
+      "format": "CSV gzip",
+      "kind": "source",
+      "label": "Cortafuegos perimetral e interno",
+      "name": "base_firewall.tar.gz",
+      "rows": 2468377,
+      "sha256": "2c7afb0d015b2d54d89b7a0fb88237dd791fe35141dc230e5515a9c19aa01f27",
+      "size": 64700588,
+      "source": "firewall"
+    },
+    {
+      "files": 1,
+      "format": "CSV gzip",
+      "kind": "source",
+      "label": "Concentrador VPN del laboratorio",
+      "name": "base_vpn.tar.gz",
+      "rows": 54579,
+      "sha256": "6d1e387e0b20db4a128fe79c7c324109cb42673555aa2ce16a7545689342c2d6",
+      "size": 1031623,
+      "source": "vpn"
+    },
+    {
+      "files": 31,
+      "format": "CSV gzip",
+      "kind": "source",
+      "label": "Proxy web",
+      "name": "base_proxy.tar.gz",
+      "rows": 1960091,
+      "sha256": "4a2d5800b90bde0ae3a9fb50c07026a7fa09b6fadadc941440bf78df50e63c46",
+      "size": 70802055,
+      "source": "proxy"
+    },
+    {
+      "files": 31,
+      "format": "JSONL gzip",
+      "kind": "source",
+      "label": "Resolutores DNS (internos + sandbox)",
+      "name": "base_dns.tar.gz",
+      "rows": 2426718,
+      "sha256": "3b75b7cfc957c9ea8cd1634344d674586f4045a44166581639c1c464b3aed737",
+      "size": 43798775,
+      "source": "dns"
+    },
+    {
+      "files": 12,
+      "format": "CSV gzip · EML",
+      "kind": "source",
+      "label": "Pasarela de correo + muestras .eml",
+      "name": "base_email.tar.gz",
+      "rows": 47432,
+      "sha256": "ffbf43ed47298ca534cfc16e6e69b1f6af7c334eff50dd95b1630a4487f975bd",
+      "size": 2346513,
+      "source": "email"
+    },
+    {
+      "files": 31,
+      "format": "JSONL gzip",
+      "kind": "source",
+      "label": "Telemetría de endpoint (tipo Sysmon)",
+      "name": "base_edr.tar.gz",
+      "rows": 1113050,
+      "sha256": "0584acdcfa5dfe2d2361f6e5192d10dc19fe701a2b91ce579a87294ef1740e3f",
+      "size": 60533051,
+      "source": "edr"
+    },
+    {
+      "files": 31,
+      "format": "JSONL gzip",
+      "kind": "source",
+      "label": "Registro de seguridad de Windows",
+      "name": "base_winsec.tar.gz",
+      "rows": 705127,
+      "sha256": "3905cbfbf14ab820ad6869ec20cbe2fe3592fa1a8fc91053e087b5c7fb78482c",
+      "size": 21547771,
+      "source": "winsec"
+    },
+    {
+      "files": 31,
+      "format": "CSV gzip",
+      "kind": "source",
+      "label": "Auditoría de la BD de inteligencia (pgaudit)",
+      "name": "base_dbaudit.tar.gz",
+      "rows": 240949,
+      "sha256": "b2181da9e63d9edbefa85bceeaf112aeab71bfb0f962d5902fc2f846b5cbf574",
+      "size": 5439489,
+      "source": "dbaudit"
+    },
+    {
+      "files": 31,
+      "format": "JSONL gzip",
+      "kind": "source",
+      "label": "Detonaciones del sandbox farm",
+      "name": "base_sandbox.tar.gz",
+      "rows": 52844,
+      "sha256": "21779da53d22aa3cddd47e198b0a219fcd769ac6abd553ee2e9e6183597c8f8c",
+      "size": 6007848,
+      "source": "sandbox"
+    },
+    {
+      "files": 1,
+      "format": "CSV gzip",
+      "kind": "source",
+      "label": "Accesos físicos (tarjetas)",
+      "name": "base_badges.tar.gz",
+      "rows": 55077,
+      "sha256": "e78b454d731e78d3588573966ac0ba240fbbbbbc54ffe6d858a39b9795acfa5d",
+      "size": 485201,
+      "source": "badges"
+    },
+    {
+      "files": 13,
+      "format": "CSV · TXT",
+      "kind": "context",
+      "label": "Inventario, turnos, casos, tickets, feed de IOCs, GeoIP sintético y notas de guardia",
+      "name": "base_contexto.tar.gz",
+      "rows": 32431,
+      "sha256": "a2b7d65a701fceb8672494319b4976d4d4fec74686d816bf35904ba5203ceed1",
+      "size": 677871,
+      "source": "contexto"
+    },
+    {
+      "files": 1,
+      "format": "Markdown",
+      "kind": "doc",
+      "label": "Diccionario de datos",
+      "name": "README_DATASET_ES.md",
+      "rows": null,
+      "sha256": "91134387ac4fd65988ddc85de8665ed1abf552cce10fa14a257ce9f61d546521",
+      "size": 10349,
+      "source": "doc"
+    }
+  ],
+  "contact": "el canal de la organización del Malackathon (por confirmar)",
+  "deadline": "2026-10-15T19:30:00+02:00",
+  "event_start": "2026-10-15T10:15:00+02:00",
+  "generated_at": "2026-10-14T10:13:53+00:00",
+  "organisers": [
+    "SergioCyber",
+    "alegp-google"
+  ],
+  "repo": "SergioCyber/malackathon-2026-incidente-gsec",
+  "seed": 2026,
+  "sources": [
+    {
+      "description": "Cortafuegos perimetral e interno (flujos permitidos y denegados, zonas de origen/destino)",
+      "format": "CSV gzip",
+      "id": "firewall",
+      "path": "firewall/fw_AAAA-MM-DD.csv.gz",
+      "rows": 2468377
+    },
+    {
+      "description": "Concentrador VPN (conexiones, autenticación, MFA, sesiones)",
+      "format": "CSV gzip",
+      "id": "vpn",
+      "path": "vpn/vpn_events.csv.gz",
+      "rows": 54579
+    },
+    {
+      "description": "Proxy web corporativo (peticiones HTTP/HTTPS de puestos, servidores y la línea sucia de la sandbox)",
+      "format": "CSV gzip",
+      "id": "proxy",
+      "path": "proxy/proxy_AAAA-MM-DD.csv.gz",
+      "rows": 1960091
+    },
+    {
+      "description": "Resolutores DNS internos y resolutor de la granja de sandbox (consultas y respuestas)",
+      "format": "JSONL gzip",
+      "id": "dns",
+      "path": "dns/dns_AAAA-MM-DD.jsonl.gz",
+      "rows": 2426718
+    },
+    {
+      "description": "Pasarela de correo: mensajes entrantes y salientes, veredictos, adjuntos y acciones",
+      "format": "CSV gzip",
+      "id": "email",
+      "path": "email/gateway_events.csv.gz",
+      "rows": 47432
+    },
+    {
+      "description": "Telemetría de endpoint tipo Sysmon (procesos, red, ficheros, registro)",
+      "format": "JSONL gzip",
+      "id": "edr",
+      "path": "edr/edr_AAAA-MM-DD.jsonl.gz",
+      "rows": 1113050
+    },
+    {
+      "description": "Registro de seguridad de Windows (inicios de sesión, servicios, recursos compartidos)",
+      "format": "JSONL gzip",
+      "id": "winsec",
+      "path": "winsec/winsec_AAAA-MM-DD.jsonl.gz",
+      "rows": 705127
+    },
+    {
+      "description": "Auditoría de la base de datos de inteligencia `intel` (PostgreSQL + pgaudit)",
+      "format": "CSV gzip",
+      "id": "dbaudit",
+      "path": "dbaudit/intel_audit_AAAA-MM-DD.csv.gz",
+      "rows": 240949
+    },
+    {
+      "description": "Registro de detonaciones de la granja de sandbox (una fila por muestra ejecutada)",
+      "format": "JSONL gzip",
+      "id": "sandbox",
+      "path": "sandbox/detonations_AAAA-MM-DD.jsonl.gz",
+      "rows": 52844
+    },
+    {
+      "description": "Control de accesos físicos (tarjetas)",
+      "format": "CSV gzip",
+      "id": "badges",
+      "path": "badges/accesos_fisicos.csv.gz",
+      "rows": 55077
+    },
+    {
+      "description": "Tickets del servicio de soporte interno",
+      "format": "CSV",
+      "id": "tickets",
+      "path": "extras/tickets.csv",
+      "rows": 350
+    },
+    {
+      "description": "Feed de inteligencia de amenazas (indicadores de compromiso)",
+      "format": "CSV",
+      "id": "ti_feed",
+      "path": "ti/iocs.csv",
+      "rows": 561
+    },
+    {
+      "description": "Algunos mensajes completos (texto plano UTF-8)",
+      "format": "RFC 5322",
+      "id": "email (muestras)",
+      "path": "email/eml/<msg_id>.eml",
+      "rows": null
+    },
+    {
+      "description": "Personas (usuario, departamento, puesto principal, tarjeta)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/users.csv",
+      "rows": 300
+    },
+    {
+      "description": "Equipos (puestos, servidores, VM de sandbox, red)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/hosts.csv",
+      "rows": 467
+    },
+    {
+      "description": "Departamentos y responsables (incluye el pseudo-departamento `SBX`)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/departamentos.csv",
+      "rows": 11
+    },
+    {
+      "description": "Turno de cada persona y día (`M` mañana, `T` tarde, `N` noche, `L` libre, `V` viaje/vacaciones)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/turnos.csv",
+      "rows": 9000
+    },
+    {
+      "description": "Servicios propios publicados en Internet",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/servicios_externos.csv",
+      "rows": 4
+    },
+    {
+      "description": "Organizaciones socias que comparten inteligencia (TLP por defecto)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/socios.csv",
+      "rows": 25
+    },
+    {
+      "description": "Casos de inteligencia (socio, TLP, analista asignado, estado)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/casos.csv",
+      "rows": 1500
+    },
+    {
+      "description": "Personas objetivo de campañas documentadas en los casos (`confidencial` si el caso es TLP:RED)",
+      "format": "CSV",
+      "id": "inventory",
+      "path": "inventory/personas_objetivo.csv",
+      "rows": 20000
+    }
+  ],
+  "submission_channel": "el repositorio privado de GitHub que crea cada equipo desde la plantilla, con `SergioCyber` y `alegp-google` como colaboradores",
+  "tag_base": "dataset-v1.1",
+  "template_repo": "SergioCyber/entrega-plantilla",
+  "template_url": "https://github.com/SergioCyber/entrega-plantilla",
+  "totals": {
+    "bytes_compressed": 277381134,
+    "files": 244,
+    "rows": 9156675
+  },
+  "wave_tag_prefix": "oleada-",
+  "waves": [
+    {
+      "asset": "wave1.tar.gz",
+      "id": "wave1",
+      "label": "Oleada 1",
+      "release_at": "2026-10-15T08:15:00Z",
+      "release_at_local": "2026-10-15T10:15:00+02:00",
+      "tag": "oleada-1"
+    },
+    {
+      "asset": "wave2.tar.gz",
+      "id": "wave2",
+      "label": "Oleada 2",
+      "release_at": "2026-10-15T11:15:00Z",
+      "release_at_local": "2026-10-15T13:15:00+02:00",
+      "tag": "oleada-2"
+    },
+    {
+      "asset": "wave3.tar.gz",
+      "id": "wave3",
+      "label": "Oleada 3",
+      "release_at": "2026-10-15T14:15:00Z",
+      "release_at_local": "2026-10-15T16:15:00+02:00",
+      "tag": "oleada-3"
+    }
+  ],
+  "window": {
+    "end": "2026-10-06T12:00:00+02:00",
+    "start": "2026-09-07T00:00:00+02:00"
+  }
+}

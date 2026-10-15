@@ -1,0 +1,47 @@
+{
+  "formato": "incidente-gsec/oleada/v1",
+  "equipo": "gsec-incident-response",
+  "oleada": 1,
+  "detectado_en": "2026-10-15T08:35:00Z",
+  "es_ataque": true,
+  "resumen": "Compromiso de cuenta de Carmen Moreno (cmorenov) con acceso VPN no autorizado desde Ucrania (192.0.2.77) a las 06:15 UTC. Movimiento lateral via RDP hacia la estación ws-ops-031 (10.10.22.31) en la Sala de Operaciones 24x7 a las 06:45 UTC. El atacante desplegó el artefacto C:\\ProgramData\\Microsoft\\svchost_upd.exe (SHA-256 a9f2bab28ba54886634086acd1823a1ad4a7e800671f92f1fe807ba06ab903c8), configuró persistencia horaria mediante la tarea programada \\Microsoft\\Windows\\UpdateCheck ejecutada como SYSTEM y creó la cuenta backdoor svc_update$ agregada al grupo Administrators.",
+  "entidades": {
+    "usuarios": [
+      "cmorenov",
+      "dvillalbas",
+      "svc_update$"
+    ],
+    "equipos": [
+      "srv-files-01",
+      "ws-ops-031"
+    ],
+    "ips": [
+      "10.10.22.31",
+      "10.10.250.31",
+      "10.10.5.21",
+      "192.0.2.77"
+    ],
+    "dominios": []
+  },
+  "evidencia": [
+    "vpn: 2026-10-15T06:15:01.000Z conexion VPN exitosa de cmorenov desde 192.0.2.77 (UA) con IP asignada 10.10.250.31",
+    "firewall: 2026-10-15T06:45:00.000Z trafico ms-rdp permitido desde 10.10.250.31 hacia 10.10.22.31 (ws-ops-031:3389)",
+    "winsec: 2026-10-15T06:45:08.000Z Event 4624 LogonType 10 (RDP) de cmorenov desde 10.10.250.31 en ws-ops-031",
+    "edr: 2026-10-15T06:49:00.000Z file_create C:\\ProgramData\\Microsoft\\svchost_upd.exe (sha256: a9f2bab28ba54886634086acd1823a1ad4a7e800671f92f1fe807ba06ab903c8) por explorer.exe en ws-ops-031",
+    "edr: 2026-10-15T06:50:00.000Z process_create schtasks.exe /Create /F /SC HOURLY /TN \"\\Microsoft\\Windows\\UpdateCheck\" /TR \"C:\\ProgramData\\Microsoft\\svchost_upd.exe\" /RU SYSTEM",
+    "winsec: 2026-10-15T06:50:00.000Z Event 4698 Creacion de tarea programada \\Microsoft\\Windows\\UpdateCheck",
+    "edr: 2026-10-15T06:51:00.000Z process_create net.exe user svc_update$ Gsec2026-Upd! /add /y",
+    "winsec: 2026-10-15T06:51:00.000Z Event 4720 Creacion de cuenta de usuario svc_update$",
+    "edr: 2026-10-15T06:51:20.000Z process_create net.exe localgroup Administrators svc_update$ /add",
+    "winsec: 2026-10-15T06:51:20.000Z Event 4732 Adicion de svc_update$ al grupo local Administrators"
+  ],
+  "mitre": [
+    "T1078.002",
+    "T1021.001",
+    "T1053.005",
+    "T1136.001",
+    "T1098",
+    "T1036.005"
+  ],
+  "regla_de_deteccion": "SELECT ts, host, user, event, image, cmdline, sha256 FROM wave1.edr WHERE (event = 'file_create' AND file_path LIKE '%svchost_upd.exe') OR (event = 'process_create' AND cmdline LIKE '%net%user%svc_update%') OR (event = 'process_create' AND cmdline LIKE '%schtasks%UpdateCheck%');"
+}
