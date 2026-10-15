@@ -1,0 +1,61 @@
+name: GSEC SOC Console CI & Security Gate
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  validate-deliverables:
+    name: Validate Official JSON Deliverables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate respuestas.json if present
+        run: |
+          if [ -f "respuestas.json" ] && [ -f "starter-kit/validar_respuestas.py" ]; then
+            python3 starter-kit/validar_respuestas.py respuestas.json
+          fi
+
+  frontend-build:
+    name: Build & Typecheck Tactical UI (React/TS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install and Build Frontend
+        working-directory: ./gsec-soc-platform/tactical-ui
+        run: |
+          npm ci || npm install
+          npm run build
+      - name: SAST Check - Forbid dangerouslySetInnerHTML (Anti-XSS)
+        working-directory: ./gsec-soc-platform/tactical-ui/src
+        run: |
+          if grep -rn "dangerouslySetInnerHTML" .; then
+            echo "SECURITY VIOLATION: dangerouslySetInnerHTML detected!"
+            exit 1
+          fi
+
+  backend-build-and-test:
+    name: Build & Test Go Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Build and Run Unit Tests
+        run: |
+          if [ -d "./gsec-soc-platform/backend" ]; then
+            cd ./gsec-soc-platform/backend
+          elif [ -d "./gsec-soc-platform/api-engine" ]; then
+            cd ./gsec-soc-platform/api-engine
+          fi
+          go build -v ./...
+          go test -v ./...

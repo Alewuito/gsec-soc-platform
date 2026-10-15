@@ -47,3 +47,9 @@ fw_rules.mock.log
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Challenge dataset & cloned upstream
+output/
+malackathon-upstream/
+gsec-soc-platform/backend
+

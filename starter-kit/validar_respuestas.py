@@ -241,7 +241,7 @@ def validate_instance(instance: Any, schema: dict[str, Any], root: dict[str, Any
     if expected is not None:
         types = expected if isinstance(expected, list) else [expected]
         if not any(_matches_type(instance, t) for t in types):
-            wanted = " o ".join(_TYPE_NAMES_ES.get(t, t) for t in types)
+            wanted = " o ".join(_TYPE_NAMES_ES.get(str(t), str(t)) for t in types)
             got = _TYPE_NAMES_ES.get(_json_type(instance), "?")
             return [Issue(path, f"se esperaba {wanted}, no {got}{hint}")]
 

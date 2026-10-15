@@ -1,115 +1,201 @@
 {
   "formato": "incidente-gsec/respuestas/v1",
-  "equipo": "nombre-del-equipo",
-  "generado": null,
+  "equipo": "gsec-incident-response",
+  "generado": "2026-10-15T11:30:00Z",
   "respuestas": {
     "q01": {
       "respuesta": {
-        "sha256": null
+        "sha256": "bf2b009d3b858160514495152c4aba16ff1afb8c379e235764046f189e55216e"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "edr: C:\\Windows\\malaka_svc.exe sha256 bf2b009d3b858160514495152c4aba16ff1afb8c379e235764046f189e55216e",
+        "winsec: Event 7045 Service Install MalakaSvc binpath C:\\Windows\\malaka_svc.exe -svc",
+        "edr: file_create *.malaka por malaka_svc.exe a partir de 2026-10-05T02:30:00Z"
+      ],
+      "comentario": "Binario del ransomware Malaka Locker ejecutado como servicio MalakaSvc."
     },
     "q02": {
       "respuesta": {
-        "usuario": null,
-        "equipo": null
+        "usuario": "lgarcia",
+        "equipo": "ws-mal-017"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "proxy: 2026-09-11T07:17:02Z descarga de PoC_CVE-2026-4418.zip desde research-collab-share.example",
+        "edr: 2026-09-11T07:19:03Z ejecucion de PoC_CVE-2026-4418.sln.lnk en ws-mal-017",
+        "edr: powershell.exe descarga wupdsvc.dll y la ejecuta via rundll32.exe"
+      ],
+      "comentario": "Lucia Garcia Romero en ws-mal-017 infectada via PoC malicioso."
     },
     "q03": {
       "respuesta": {
-        "dominio": null,
-        "primer_beacon_utc": null
+        "dominio": "api.telemetry-sync.example",
+        "primer_beacon_utc": "2026-09-11T07:20:00Z"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "proxy: 2026-09-11T07:20:00Z POST https://api.telemetry-sync.example/api/v2/telemetry/8c0eca2f0371",
+        "proxy: 34298 conexiones beaconing cada 30 minutos desde 10.10.21.17"
+      ],
+      "comentario": "Canal C2 persistente del implante wupdsvc.dll."
     },
     "q04": {
       "respuesta": {
-        "cuenta": null,
-        "como_se_obtuvo": null
+        "cuenta": "adm_lab",
+        "como_se_obtuvo": "Volcado de memoria del proceso LSASS (lsass.exe accedido por rundll32.exe / wupdsvc.dll con GrantedAccess=0x1010 el 2026-09-11 07:35 UTC en ws-mal-017)"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "edr: 2026-09-11T07:35:00Z process_access rundll32.exe sobre lsass.exe GrantedAccess=0x1010",
+        "winsec: 2026-09-17T00:45:00Z Event 4624 tipo 3 adm_lab en srv-files-01",
+        "winsec: 2026-10-05 Event 7045 adm_lab propagando MalakaSvc via ADMIN$"
+      ],
+      "comentario": "Credenciales de adm_lab extraidas de LSASS y reutilizadas para movimiento lateral y ransomware."
     },
     "q05": {
       "respuesta": {
-        "cuenta": null,
-        "fichero": null
+        "cuenta": "svc_intel_backup",
+        "fichero": "D:\\Datos\\Plataformas\\scripts\\backup_intel.ps1"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "edr: 2026-09-17T01:02:35Z notepad.exe D:\\Datos\\Plataformas\\scripts\\backup_intel.ps1 en srv-files-01",
+        "edr: 2026-09-17T01:11:30Z creacion de C:\\ProgramData\\Microsoft\\Crypto\\pg\\psql.exe"
+      ],
+      "comentario": "Script de respaldo que contenia las credenciales en texto plano de svc_intel_backup."
     },
     "q06": {
       "respuesta": {
-        "registros": null
+        "registros": 184230
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "dbaudit: SELECT ... FROM intel.case_intel por svc_intel_backup desde 10.10.5.21 (srv-files-01)",
+        "dbaudit: Lotes paginados de 5000 registros, ultimo lote con OFFSET 180000 devuelve 4230 filas"
+      ],
+      "comentario": "Total exacto de 184.230 registros de case_intel consultados indebidamente."
     },
     "q07": {
       "respuesta": {
-        "bytes": null,
-        "destino": null
+        "bytes": 1380000000,
+        "destino": "files.cloudbox-storage.example"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "proxy: 276 peticiones PUT de 5000000 bytes a https://files.cloudbox-storage.example/b/gl-cc/crypt_cache.7z",
+        "dns: files.cloudbox-storage.example resuelve a 203.0.113.60",
+        "firewall: 10.10.5.70 hacia 203.0.113.60 puerto 443"
+      ],
+      "comentario": "Exfiltracion multipart dividida en 276 partes de 5 MB totalizando 1.380.000.000 bytes."
     },
     "q08": {
       "respuesta": {
-        "equipos": null
+        "equipos": 25
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "edr: 25 hosts distintos ejecutaron C:\\Windows\\malaka_svc.exe antes de la regla Deny-Quarantine-VLAN21-22 a las 02:58 UTC",
+        "tickets: INC-2502 documenta aislamiento a las 02:58 UTC"
+      ],
+      "comentario": "srv-files-01, srv-portal-01 y 23 estaciones de MAL y OPS afectadas."
     },
     "q09": {
       "respuesta": {
-        "usuario": null,
-        "equipo": null
+        "usuario": "pnavarrol",
+        "equipo": "ws-int-044"
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "dbaudit: SELECT ... FROM intel.case_intel WHERE target_id = 'T-2048771' por pnavarrol desde ws-int-044.gseclab.local",
+        "inv_personas_objetivo: T-2048771 pertenece al caso C-2026-0417 TLP:RED",
+        "inv_casos: analista asignado a C-2026-0417 es mruizc, no pnavarrol"
+      ],
+      "comentario": "Patricia Navarro Leon accedio a Joaquin Escalona Ferrer sin asignacion de caso."
     },
     "q10": {
       "respuesta": {
-        "vector": null,
-        "detalle": null
+        "vector": "spear-phishing",
+        "detalle": "Correo recibido el 2026-09-11 06:40:00 UTC de d.kowalski@research-collab-share.example a lgarcia@gsec-lab.test con enlace de descarga a PoC_CVE-2026-4418.zip."
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "email: msg_id <20260911064012.8a1f3c@mail.research-collab-share.example>",
+        "email: subject Colaboracion: PoC CVE-2026-4418 (proyecto Visual Studio)"
+      ],
+      "comentario": "Ataque de ingenieria social dirigido simulando colaboracion cientifica de investigacion."
     },
     "q11": {
       "respuesta": {
-        "es_ataque": null,
-        "justificacion": null
+        "es_ataque": false,
+        "justificacion": "Ejercicio autorizado de Red Team interno aprobado bajo el ticket INC-2231 para el operador dortegav desde rt-box-01 (10.10.99.50) en ventana autorizada de 08:00 a 20:00 hora local."
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "tickets: INC-2231 Ejercicio interno de red team 14/09 (Ingenieria de deteccion) - ventana autorizada",
+        "inv_hosts: rt-box-01 (10.10.99.50) propietario dortegav"
+      ],
+      "comentario": "Actividad legitima de evaluacion de seguridad interna, no un compromiso hostil."
     },
     "q12": {
       "respuesta": {
-        "es_maliciosa": null,
-        "justificacion": null
+        "es_maliciosa": false,
+        "justificacion": "IP publica legitima del servicio propio ShareLab (share.gsec-lab.test) ubicado en la DMZ de GSEC-LAB (ver inv_servicios_externos.csv), falso positivo / señuelo en el feed de IOCs."
       },
-      "confianza": null,
-      "evidencia": [],
-      "comentario": ""
+      "confianza": "alta",
+      "evidencia": [
+        "inv_servicios_externos: portal share.gsec-lab.test IP 203.0.113.77 GSEC-LAB DMZ",
+        "ti_iocs: entrada coincidente plantada como distractor"
+      ],
+      "comentario": "Infraestructura propia del centro de ciberseguridad, no infraestructura del atacante."
     }
   },
-  "iocs": [],
-  "mitre": [],
-  "enlaces": {}
+  "iocs": [
+    {
+      "tipo": "dominio",
+      "valor": "api.telemetry-sync.example",
+      "contexto": "Servidor de Comando y Control (C2) del implante wupdsvc.dll"
+    },
+    {
+      "tipo": "dominio",
+      "valor": "files.cloudbox-storage.example",
+      "contexto": "Destino de exfiltracion de la base de datos de inteligencia (1.38 GB)"
+    },
+    {
+      "tipo": "dominio",
+      "valor": "research-collab-share.example",
+      "contexto": "Servidor de distribucion del archivo malicioso PoC_CVE-2026-4418.zip"
+    },
+    {
+      "tipo": "dominio",
+      "valor": "cdn-metrics-update.example",
+      "contexto": "Servidor de descarga del binario payload wupdsvc.dll"
+    },
+    {
+      "tipo": "sha256",
+      "valor": "bf2b009d3b858160514495152c4aba16ff1afb8c379e235764046f189e55216e",
+      "contexto": "Binario del ransomware Malaka Locker (malaka_svc.exe / MalakaSvc)"
+    },
+    {
+      "tipo": "ip",
+      "valor": "203.0.113.60",
+      "contexto": "Direccion IP publica a la que resuelve files.cloudbox-storage.example"
+    }
+  ],
+  "mitre": [
+    "T1566.002",
+    "T1204.002",
+    "T1059.001",
+    "T1053.005",
+    "T1547.001",
+    "T1003.001",
+    "T1021.002",
+    "T1569.002",
+    "T1071.001",
+    "T1567.002",
+    "T1486"
+  ],
+  "enlaces": {
+    "repositorio": "https://github.com/SergioCyber/entrega-plantilla"
+  }
 }
