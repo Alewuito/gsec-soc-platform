@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react';
 import { useTacticalStore } from '../../store/useTacticalStore';
-import { ShieldAlert, ShieldCheck, ChevronRight, Search, Activity, Filter } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, ChevronRight, Search, Activity } from 'lucide-react';
 
 interface IncidentFeedSidebarProps {
   width?: number;
 }
 
 export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) => {
-  const { incidents, selectIncident, openResolvedDossier, openDeepDossier, resolvedIncidents, theme } = useTacticalStore();
+  const { incidents, selectIncident, openResolvedDossier, openDeepDossier, theme } = useTacticalStore();
   const isDark = theme === 'dark';
 
   const [filter, setFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'CONTAINED'>('ALL');
@@ -36,88 +36,98 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
   return (
     <aside
       style={{ width: `${width}px` }}
-      className={`shrink-0 flex flex-col h-full overflow-hidden select-none z-20 border-l transition-colors duration-300 font-sans ${
+      className={`shrink-0 flex flex-col h-full overflow-hidden select-none z-20 border-l transition-colors font-sans ${
         isDark
-          ? 'bg-[#09090b]/95 border-neutral-800 text-neutral-100'
-          : 'bg-white/95 border-slate-200 text-slate-900 shadow-xl'
+          ? 'bg-[#1e1f20] border-[#3c4043] text-[#e8eaed]'
+          : 'bg-[#ffffff] border-[#dadce0] text-[#202124]'
       }`}
     >
       {/* Sidebar Header */}
       <div
-        className={`p-3.5 border-b flex items-center justify-between ${
-          isDark ? 'border-neutral-800' : 'border-slate-200'
+        className={`p-3 border-b flex items-center justify-between ${
+          isDark ? 'border-[#3c4043]' : 'border-[#dadce0]'
         }`}
       >
         <div>
-          <span className="font-mono text-xs font-bold tracking-wider uppercase block">
+          <span className="font-mono text-xs font-bold tracking-wider uppercase block text-[#e8eaed]">
             Incident Feed // Global
           </span>
-          <span className={`text-[10px] font-mono ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
+          <span className={`text-[10px] font-mono ${isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}`}>
             {activeCount} activos // {containedCount} en cuarentena
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 font-mono text-[10px]">
-          <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse" />
-          <span className={isDark ? 'text-neutral-400' : 'text-slate-600'}>TELEMETRIA VIVA</span>
+          <span className="w-2 h-2 rounded-full bg-[#f28b82] animate-pulse" />
+          <span className={isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}>TELEMETRÍA VIVA</span>
         </div>
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className={`p-2.5 border-b space-y-2 ${isDark ? 'border-neutral-800 bg-[#000000]/40' : 'border-slate-200 bg-slate-50'}`}>
+      <div className={`p-2.5 border-b space-y-2 ${isDark ? 'border-[#3c4043] bg-[#282a2c]/50' : 'border-[#dadce0] bg-[#f8f9fa]'}`}>
         <div className="relative">
-          <Search className={`w-3.5 h-3.5 absolute left-2.5 top-2.5 ${isDark ? 'text-neutral-500' : 'text-slate-400'}`} />
+          <Search className={`w-3.5 h-3.5 absolute left-2.5 top-2.5 ${isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}`} />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por ID, pais o IP..."
-            className={`w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-mono transition focus:outline-none ${
+            placeholder="Buscar por ID, país o IP..."
+            className={`w-full pl-8 pr-3 py-1.5 rounded text-xs font-mono transition focus:outline-none ${
               isDark
-                ? 'bg-[#000000] border border-neutral-800 text-neutral-100 placeholder-neutral-600 focus:border-neutral-600'
-                : 'bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:border-slate-500'
+                ? 'bg-[#131314] border border-[#3c4043] text-[#e8eaed] placeholder-[#5f6368] focus:border-[#8ab4f8]'
+                : 'bg-[#ffffff] border border-[#dadce0] text-[#202124] placeholder-[#9aa0a6] focus:border-[#1a73e8]'
             }`}
           />
         </div>
 
-        {/* Severity Filter Pills */}
+        {/* Severity Filter Badges */}
         <div className="flex items-center gap-1 text-[10px] font-mono">
           <button
             onClick={() => setFilter('ALL')}
-            className={`px-2 py-0.5 rounded cursor-pointer transition ${
+            className={`px-2 py-0.5 rounded cursor-pointer transition border ${
               filter === 'ALL'
-                ? isDark ? 'bg-neutral-200 text-neutral-900 font-bold' : 'bg-slate-900 text-white font-bold'
-                : isDark ? 'bg-neutral-900 text-neutral-400 hover:text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                ? isDark
+                  ? 'border-[#8ab4f8] bg-[#8ab4f8]/10 text-[#8ab4f8] font-bold'
+                  : 'border-[#1a73e8] bg-[#1a73e8]/10 text-[#1a73e8] font-bold'
+                : isDark
+                ? 'border-[#3c4043] bg-[#282a2c] text-[#9aa0a6] hover:text-[#e8eaed]'
+                : 'border-[#dadce0] bg-[#ffffff] text-[#5f6368] hover:text-[#202124]'
             }`}
           >
             TODOS ({incidents.length})
           </button>
           <button
             onClick={() => setFilter('CRITICAL')}
-            className={`px-2 py-0.5 rounded cursor-pointer transition ${
+            className={`px-2 py-0.5 rounded cursor-pointer transition border ${
               filter === 'CRITICAL'
-                ? 'bg-red-900 text-red-200 font-bold'
-                : isDark ? 'bg-neutral-900 text-neutral-400 hover:text-red-300' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                ? 'border-[#f28b82] bg-[#f28b82]/10 text-[#f28b82] font-bold'
+                : isDark
+                ? 'border-[#3c4043] bg-[#282a2c] text-[#9aa0a6] hover:text-[#f28b82]'
+                : 'border-[#dadce0] bg-[#ffffff] text-[#5f6368] hover:text-[#d93025]'
             }`}
           >
-            CRITICOS
+            CRÍTICOS
           </button>
           <button
             onClick={() => setFilter('HIGH')}
-            className={`px-2 py-0.5 rounded cursor-pointer transition ${
+            className={`px-2 py-0.5 rounded cursor-pointer transition border ${
               filter === 'HIGH'
-                ? 'bg-amber-900 text-amber-200 font-bold'
-                : isDark ? 'bg-neutral-900 text-neutral-400 hover:text-amber-300' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                ? 'border-[#fdd663] bg-[#fdd663]/10 text-[#fdd663] font-bold'
+                : isDark
+                ? 'border-[#3c4043] bg-[#282a2c] text-[#9aa0a6] hover:text-[#fdd663]'
+                : 'border-[#dadce0] bg-[#ffffff] text-[#5f6368] hover:text-[#f29900]'
             }`}
           >
             ALTOS
           </button>
           <button
             onClick={() => setFilter('CONTAINED')}
-            className={`px-2 py-0.5 rounded cursor-pointer transition ${
+            className={`px-2 py-0.5 rounded cursor-pointer transition border ${
               filter === 'CONTAINED'
-                ? 'bg-emerald-900 text-emerald-200 font-bold'
-                : isDark ? 'bg-neutral-900 text-neutral-400 hover:text-emerald-300' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                ? 'border-[#81c995] bg-[#81c995]/10 text-[#81c995] font-bold'
+                : isDark
+                ? 'border-[#3c4043] bg-[#282a2c] text-[#9aa0a6] hover:text-[#81c995]'
+                : 'border-[#dadce0] bg-[#ffffff] text-[#5f6368] hover:text-[#1e8e3e]'
             }`}
           >
             RESUELTOS ({containedCount})
@@ -126,7 +136,7 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
       </div>
 
       {/* Incidents Feed List */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+      <div className="flex-1 overflow-y-auto p-2 space-y-2">
         {filteredIncidents.map((incident) => {
           const isCont = incident.quarantineStatus === 'CONTAINED';
           const isCrit = incident.severity === 'CRITICAL';
@@ -141,28 +151,28 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
                   selectIncident(incident.id);
                 }
               }}
-              className={`p-3 rounded-xl border transition cursor-pointer group flex flex-col justify-between space-y-1.5 shadow-sm ${
+              className={`p-2.5 rounded-md border transition cursor-pointer group flex flex-col justify-between space-y-1.5 ${
                 isCont
                   ? isDark
-                    ? 'bg-[#000000] border-neutral-900 opacity-60 hover:opacity-100 hover:border-neutral-700'
-                    : 'bg-slate-50 border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
+                    ? 'bg-[#131314] border-[#3c4043] opacity-60 hover:opacity-100 hover:border-[#81c995]'
+                    : 'bg-[#f8f9fa] border-[#dadce0] opacity-70 hover:opacity-100 hover:border-[#1e8e3e]'
                   : isDark
-                  ? 'bg-[#0e1015] hover:bg-[#14171f] border-neutral-800 hover:border-neutral-700'
-                  : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#282a2c] hover:bg-[#3c4043]/60 border-[#3c4043] hover:border-[#8ab4f8]'
+                  : 'bg-[#ffffff] hover:bg-[#f8f9fa] border-[#dadce0] hover:border-[#1a73e8]'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className={`font-mono text-xs font-bold ${isDark ? 'text-neutral-300' : 'text-slate-800'}`}>
+                  <span className={`font-mono text-xs font-bold ${isDark ? 'text-[#e8eaed]' : 'text-[#202124]'}`}>
                     {incident.id}
                   </span>
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider uppercase ${
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider uppercase border ${
                       isCont
-                        ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/60'
+                        ? 'border-[#81c995]/30 bg-[#81c995]/10 text-[#81c995]'
                         : isCrit
-                        ? 'bg-red-950/80 text-[#ef4444] border border-red-800/60'
-                        : 'bg-amber-950/80 text-amber-400 border border-amber-800/60'
+                        ? 'border-[#f28b82]/30 bg-[#f28b82]/10 text-[#f28b82]'
+                        : 'border-[#fdd663]/30 bg-[#fdd663]/10 text-[#fdd663]'
                     }`}
                   >
                     {isCont ? 'RESUELTO' : incident.severity}
@@ -171,12 +181,12 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
 
                 <div className="flex items-center gap-1 text-[10px] font-mono">
                   {isCont ? (
-                    <span className="text-emerald-500 flex items-center gap-1">
+                    <span className="text-[#81c995] flex items-center gap-1">
                       <ShieldCheck className="w-3 h-3" />
                       <span>DROP</span>
                     </span>
                   ) : (
-                    <span className="text-red-500 flex items-center gap-1">
+                    <span className="text-[#f28b82] flex items-center gap-1">
                       <ShieldAlert className="w-3 h-3" />
                       <span>ACTIVO</span>
                     </span>
@@ -186,10 +196,10 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
 
               {/* Title & Scope */}
               <div>
-                <h4 className={`text-xs font-semibold line-clamp-1 transition ${isDark ? 'text-neutral-200 group-hover:text-white' : 'text-slate-900 group-hover:text-slate-950'}`}>
+                <h4 className={`text-xs font-medium line-clamp-1 transition ${isDark ? 'text-[#e8eaed] group-hover:text-[#8ab4f8]' : 'text-[#202124] group-hover:text-[#1a73e8]'}`}>
                   {incident.name}
                 </h4>
-                <p className={`text-[11px] font-mono mt-0.5 line-clamp-1 ${isDark ? 'text-neutral-400' : 'text-slate-600'}`}>
+                <p className={`text-[11px] font-mono mt-0.5 line-clamp-1 ${isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}`}>
                   {incident.sourceLocation} ({incident.sourceCountry}) • {incident.domainTld}
                 </p>
               </div>
@@ -197,7 +207,7 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
               {/* Technical Details */}
               <div
                 className={`flex items-center justify-between pt-1.5 border-t text-[10px] font-mono ${
-                  isDark ? 'border-neutral-900 text-neutral-400' : 'border-slate-200 text-slate-600'
+                  isDark ? 'border-[#3c4043] text-[#9aa0a6]' : 'border-[#dadce0] text-[#5f6368]'
                 }`}
               >
                 <span>IP: {incident.sourceIp}</span>
@@ -207,16 +217,16 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
                       e.stopPropagation();
                       openDeepDossier(incident.id);
                     }}
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition cursor-pointer flex items-center gap-1 ${
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono border transition cursor-pointer flex items-center gap-1 ${
                       isDark
-                        ? 'bg-neutral-900 border-neutral-700 text-cyan-400 hover:bg-neutral-800'
-                        : 'bg-white border-slate-300 text-cyan-700 hover:bg-slate-100 shadow-sm'
+                        ? 'bg-[#1e1f20] border-[#3c4043] text-[#8ab4f8] hover:bg-[#3c4043]'
+                        : 'bg-[#ffffff] border-[#dadce0] text-[#1a73e8] hover:bg-[#f8f9fa]'
                     }`}
                     title="Ver expediente forense técnico completo (Papers, IoCs y consultas DuckDB)"
                   >
                     Dossier
                   </button>
-                  <span className={`flex items-center gap-1 transition ${isDark ? 'group-hover:text-neutral-200 text-neutral-400' : 'group-hover:text-slate-900 text-slate-600'}`}>
+                  <span className={`flex items-center gap-1 transition ${isDark ? 'group-hover:text-[#e8eaed] text-[#9aa0a6]' : 'group-hover:text-[#202124] text-[#5f6368]'}`}>
                     Inspeccionar
                     <ChevronRight className="w-3 h-3" />
                   </span>
@@ -227,7 +237,7 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
         })}
 
         {filteredIncidents.length === 0 && (
-          <div className={`text-center py-8 font-mono text-xs ${isDark ? 'text-neutral-600' : 'text-slate-600'}`}>
+          <div className={`text-center py-8 font-mono text-xs ${isDark ? 'text-[#5f6368]' : 'text-[#9aa0a6]'}`}>
             No se encontraron incidentes con los filtros seleccionados.
           </div>
         )}
@@ -235,14 +245,14 @@ export const IncidentFeedSidebar = ({ width = 380 }: IncidentFeedSidebarProps) =
 
       {/* Footer Status Bar */}
       <div
-        className={`p-3 border-t flex items-center justify-between text-[10px] font-mono ${
-          isDark ? 'border-neutral-800 bg-[#000000] text-neutral-400' : 'border-slate-200 bg-slate-100 text-slate-700'
+        className={`p-2.5 border-t flex items-center justify-between text-[10px] font-mono ${
+          isDark ? 'border-[#3c4043] bg-[#131314] text-[#9aa0a6]' : 'border-[#dadce0] bg-[#f8f9fa] text-[#5f6368]'
         }`}
       >
         <span>GSEC UMA // NODE 4</span>
         <span className="flex items-center gap-1">
-          <Activity className="w-3 h-3 text-emerald-500" />
-          <span>TELEMETRIA ACTIVA</span>
+          <Activity className="w-3 h-3 text-[#81c995]" />
+          <span>TELEMETRÍA ACTIVA</span>
         </span>
       </div>
     </aside>

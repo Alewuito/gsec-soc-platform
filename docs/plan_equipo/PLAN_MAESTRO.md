@@ -7,20 +7,21 @@
 
 ## 1. División Modular de los 4 Tracks (Completamente Desacoplados)
 
-### Track 1: Database & Live Threat Hunting (DuckDB)
-- **Alcance**: Normalizar/exponer los 9.15M eventos en `incidente_gsec.duckdb`, crear la vista obligatoria `VISTA_MUY_INTERESANTE`, enmascarar columnas sensibles TLP:RED para el usuario de solo lectura `malackathon` (`Mlk.2026_xxxxxxx`) y procesar `oleada1.json`, `oleada2.json`, `oleada3.json`.
-- **Cero Dependencia**: Expone tablas y vistas estándar en DuckDB.
+### Track 1: Backend Go REST API Engine (Vlad - Antigravity)
+- **Alcance**: Servidor HTTP en Go Fiber (`api-engine` en puerto `8080`), consultas SQL 100% parametrizadas (`?`) sobre DuckDB, autenticación con 2 roles (`analista` y `responsable`), endpoints REST inmutables (`/api/auth/login`, `/api/events`, `/api/stats/timeline`, `/api/alerts`, `PATCH /api/alerts/:id`, `/api/incident/graph`) y suite de tests unitarios (`go test ./...`).
+- **Cero Dependencia**: Puede verificarse directamente con `curl` o `go test`.
 
-### Track 2: Backend API Engine (Go + Fiber)
-- **Alcance**: Conectar a `incidente_gsec.duckdb` (solo lectura para telemetría, lectura/escritura para triaje de alertas), autenticación por roles (`analista` y `responsable`) vía `.env`, consultas SQL 100% parametrizadas (anti-inyección) y servir los endpoints REST inmutables en el puerto `8080`.
-- **Cero Dependencia**: Verificable inmediatamente con `curl` o `go test`.
+### Track 2: Analyst Console Frontend (Artina - Codex)
+- **Alcance**: Consola React + Vite + Zustand (`tactical-ui`), conexión a `http://localhost:8080`, pantalla de login de 2 roles, visor de línea temporal con 4 filtros (`user`, `host`, `source`, `from`/`to`), panel de triaje de alertas con notas de caso, grafo React Flow de movimiento lateral, mapa de calor MITRE ATT&CK, y aplicación estricta del **Google Internal SecOps Pragmatic Design System** (cero emojis, cero neon glows, cero `dangerouslySetInnerHTML`).
+- **Cero Dependencia**: Fallback local integrado para operar sin backend levantado.
 
-### Track 3: Analyst Console Frontend (React + Vite + Zustand)
-- **Alcance**: Conectar Zustand y fetch a los endpoints REST (`VITE_API_URL=http://localhost:8080`). Implementar Login de 2 roles, tabla exploradora con 4 filtros (`user`, `host`, `source`, `from`/`to`), selector de triaje de alertas (`nueva`, `en_investigacion`, `cerrada` + `notes`) y enlazar el grafo de movimiento lateral React Flow. Cero `dangerouslySetInnerHTML` (anti-XSS estricto).
-- **Cero Dependencia**: Interceptor/fallback local con las mismas estructuras JSON hasta que el backend esté listo.
+### Track 3: DuckDB Data Engine & Live Threat Hunting (Adrián - OpenCode)
+- **Alcance**: Ingestión y mantenimiento de los 9.15M eventos en `incidente_gsec.duckdb`, creación de la vista obligatoria `VISTA_MUY_INTERESANTE`, enmascaramiento dinámico de datos sensibles TLP:RED (`inv_personas_objetivo_masked`), configuración de usuario evaluador `malackathon` (`Mlk.2026_xxxxxxx`), validación de `respuestas.json` (12/12) con el validador oficial, scripts de triaje para Oleada 1, 2 y 3 (`oleada1.json`, etc.) y redacción de `BITACORA.md`.
+- **Cero Dependencia**: Base de datos autónoma y ejecutable localmente con Python y DuckDB.
 
-### Track 4: CI/CD, Security Hardening & Official Deliverables
-- **Alcance**: Mantener `.github/workflows/ci-console.yml`, escribir tests de seguridad automatizados, rellenar `ENTREGA.md` (modelo STRIDE y diagrama de arquitectura), `BITACORA.md`, `respuestas.json` (12/12 validadas) y los 3 documentos en `informe/` (Técnico 6p, Ejecutivo 1p, Legal AEPD/INCIBE/TLP 2p).
+### Track 4: Coordinación, Despliegue Público, CI/CD y Documentación Legal (Suito - Antigravity & Cursor Pro)
+- **Alcance**: Creación y sincronización del repositorio oficial privado con los jueces (`SergioCyber` y `alegp-google`), pipeline CI/CD en `.github/workflows/ci-console.yml`, despliegue accesible con túnel seguro (Cloudflare Tunnel o ngrok), redacción de `ENTREGA.md` (modelo STRIDE y diagramas C4), y elaboración de los 3 documentos en `informe/` (Informe Técnico 6p, Resumen Ejecutivo 1p, Plan de Respuesta y Notificación INCIBE/AEPD 2p).
+- **Cero Dependencia**: Gobierna la integración continua y el cumplimiento normativo.
 
 ---
 
@@ -44,7 +45,7 @@
 
 ### 2. Explorador de Telemetría: `GET /api/events`
 - **Query Params**: `?user=&host=&source=&from=2026-09-15T00:00:00Z&to=2026-10-15T23:59:59Z&limit=100&offset=0`
-- **Seguridad**: Consultas parametrizadas obligatorias (`?`).
+- **Seguridad**: Consultas parametrizadas obligatorias (`?`). Jamás concatenar strings.
 - **Response (200 OK)**:
   ```json
   {
@@ -72,7 +73,8 @@
   {
     "buckets": [
       { "timestamp": "2026-09-11T00:00:00Z", "total_events": 305120, "anomaly_score": 0.85, "alerts_count": 4 },
-      { "timestamp": "2026-09-21T00:00:00Z", "total_events": 312450, "anomaly_score": 0.92, "alerts_count": 8 },
+      { "timestamp": "2026-09-17T00:00:00Z", "total_events": 312450, "anomaly_score": 0.92, "alerts_count": 8 },
+      { "timestamp": "2026-09-21T00:00:00Z", "total_events": 410200, "anomaly_score": 0.95, "alerts_count": 12 },
       { "timestamp": "2026-10-05T00:00:00Z", "total_events": 489210, "anomaly_score": 0.99, "alerts_count": 28 }
     ]
   }

@@ -43,16 +43,16 @@ class TacticalErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryS
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center font-mono space-y-3 bg-black/60">
-          <div className="text-red-500 font-bold text-xs tracking-wider">ERROR DE TELEMETRIA CARTOGRAFICA</div>
-          <div className="text-[11px] text-neutral-400 max-w-md">
-            {this.state.error?.message || 'Fallo inesperado al inicializar la telemetria vectorial.'}
+        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center font-mono space-y-3 bg-[#131314]/90 border border-[#3c4043]">
+          <div className="text-[#f28b82] font-bold text-xs tracking-wider">ERROR DE TELEMETRÍA CARTOGRÁFICA</div>
+          <div className="text-[11px] text-[#9aa0a6] max-w-md">
+            {this.state.error?.message || 'Fallo al inicializar la telemetría vectorial.'}
           </div>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
-            className="px-3 py-1 rounded border border-neutral-700 bg-neutral-900 text-neutral-200 text-[11px] hover:bg-neutral-800 cursor-pointer"
+            className="px-3 py-1 rounded border border-[#3c4043] bg-[#282a2c] text-[#e8eaed] text-[11px] hover:bg-[#3c4043] cursor-pointer"
           >
-            REINICIAR MOTOR CARTOGRAFICO
+            REINICIAR MOTOR CARTOGRÁFICO
           </button>
         </div>
       );
@@ -95,6 +95,7 @@ export function App() {
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isResizing]);
+
   const { 
     isAuthenticated, 
     currentUser, 
@@ -120,6 +121,30 @@ export function App() {
   } = useTacticalStore();
 
   const isDark = theme === 'dark';
+
+  // Global Keyboard Shortcuts for Security Operations ([ESC], [M], [S])
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+
+      if (e.key === 'Escape' && selectedIncidentId) {
+        e.preventDefault();
+        selectIncident(null);
+      } else if ((e.key === 'm' || e.key === 'M') && !selectedIncidentId) {
+        e.preventDefault();
+        setIsSidebarOpen((prev) => !prev);
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        setIsHuntingModalOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedIncidentId, selectIncident]);
 
   // Secondary monitor popout mode detection
   const isPopoutMode = useMemo(() => {
@@ -186,7 +211,7 @@ export function App() {
     };
 
     return (
-      <div className={`min-h-screen flex flex-col font-sans select-none overflow-x-hidden ${isDark ? 'bg-[#000000] text-neutral-100' : 'bg-[#f8fafc] text-slate-900'}`}>
+      <div className={`min-h-screen flex flex-col font-sans select-none overflow-x-hidden ${isDark ? 'bg-[#131314] text-[#e8eaed]' : 'bg-[#f8f9fa] text-[#202124]'}`}>
         {requestedView === 'honeypot' ? (
           <HoneypotDashboardView incident={popoutIncident} />
         ) : (
@@ -214,41 +239,65 @@ export function App() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans select-none overflow-x-hidden transition-colors duration-300 ${
-        isDark ? 'bg-[#000000] text-neutral-100' : 'bg-[#f8fafc] text-slate-900'
+      className={`min-h-screen flex flex-col font-sans select-none overflow-x-hidden transition-colors ${
+        isDark ? 'bg-[#131314] text-[#e8eaed]' : 'bg-[#f8f9fa] text-[#202124]'
       }`}
     >
       
-      {/* Universal Tactical Top Bar */}
+      {/* Google Cloud / SecOps Enterprise Top Bar */}
       <header
-        className={`h-12 border-b px-4 flex items-center justify-between z-30 sticky top-0 shrink-0 transition-colors duration-300 ${
-          isDark ? 'bg-[#09090b] border-neutral-800' : 'bg-white border-slate-200 shadow-sm'
+        className={`h-11 border-b px-3 flex items-center justify-between z-30 sticky top-0 shrink-0 transition-colors ${
+          isDark ? 'bg-[#1e1f20] border-[#3c4043]' : 'bg-white border-[#dadce0] shadow-sm'
         }`}
       >
-        <div className="flex items-center gap-3">
-          <span className="font-mono font-bold text-xs tracking-wider">
-            GSEC SENTINEL // SOC v6.2
-          </span>
-          <span className={`hidden sm:inline-block w-px h-3.5 ${isDark ? 'bg-neutral-800' : 'bg-slate-300'}`} />
-          <span className={`hidden sm:inline-block text-[11px] font-mono ${isDark ? 'text-neutral-400' : 'text-slate-500'}`}>
-            SEDE CENTRAL MALAGA (ETSII UMA)
-          </span>
+        <div className="flex items-center gap-2.5">
+          {/* Google GSEC Emblem */}
+          <div
+            className={`w-5 h-5 rounded flex items-center justify-center font-bold text-[10px] font-mono ${
+              isDark ? 'bg-[#8ab4f8] text-[#131314]' : 'bg-[#1a73e8] text-white'
+            }`}
+          >
+            G
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold text-xs tracking-wider text-[#e8eaed]">
+              Google SecOps // Incident Console v6.2
+            </span>
+            <span className={`hidden sm:inline-block w-px h-3.5 ${isDark ? 'bg-[#3c4043]' : 'bg-[#dadce0]'}`} />
+            
+            {/* Active Project Picker */}
+            <div className={`hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-mono ${
+              isDark ? 'bg-[#282a2c] border-[#3c4043] text-[#e8eaed]' : 'bg-[#f8f9fa] border-[#dadce0] text-[#202124]'
+            }`}>
+              <span className={isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}>project:</span>
+              <span className="font-semibold text-[#8ab4f8]">gsec-soc-core-prod</span>
+              <span className="font-mono text-[9px] px-1 py-0.2 rounded border border-[#3c4043] bg-[#1e1f20] text-[#9aa0a6]">[⌘K]</span>
+            </div>
+
+            {/* Environment Status Chip */}
+            <span className="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono border border-[#81c995]/40 bg-[#81c995]/10 text-[#81c995]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#81c995]" />
+              [HEALTHY]
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 font-mono text-xs">
+        <div className="flex items-center gap-2 font-mono text-xs">
           {/* Sidebar Expand / Collapse Toggle (Macro View) */}
           {!selectedIncidentId && (
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className={`p-1.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 text-[11px] ${
+              className={`p-1 px-2 rounded border transition cursor-pointer flex items-center gap-1.5 text-[11px] ${
                 isDark
-                  ? 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:text-white'
-                  : 'bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950 shadow-sm'
+                  ? 'bg-[#282a2c] border-[#3c4043] text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-[#3c4043]'
+                  : 'bg-white border-[#dadce0] text-[#5f6368] hover:text-[#202124] shadow-sm'
               }`}
-              title={isSidebarOpen ? "Ocultar panel lateral (Pantalla Completa)" : "Mostrar panel de incidencias"}
+              title={isSidebarOpen ? "Ocultar panel lateral [M]" : "Mostrar panel de incidencias [M]"}
             >
-              {isSidebarOpen ? <PanelRightClose className="w-3.5 h-3.5 text-neutral-400" /> : <PanelRightOpen className="w-3.5 h-3.5 text-neutral-400" />}
+              {isSidebarOpen ? <PanelRightClose className="w-3.5 h-3.5 text-[#9aa0a6]" /> : <PanelRightOpen className="w-3.5 h-3.5 text-[#9aa0a6]" />}
               <span className="hidden md:inline">{isSidebarOpen ? 'EXPANDIR MAPA' : 'VER FEED'}</span>
+              <span className="font-mono text-[9px] px-1 py-0.2 rounded border border-[#3c4043] bg-[#1e1f20] text-[#9aa0a6]">[M]</span>
             </button>
           )}
 
@@ -258,51 +307,59 @@ export function App() {
               setHuntingInitialIp(selectedIncident?.sourceIp || '194.26.29.112');
               setIsHuntingModalOpen(true);
             }}
-            className={`p-1.5 px-2.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 text-[11px] font-bold ${
+            className={`p-1 px-2 rounded border transition cursor-pointer flex items-center gap-1.5 text-[11px] font-medium ${
               isDark
-                ? 'bg-neutral-900 border-cyan-800 text-cyan-400 hover:bg-neutral-800 hover:text-cyan-300'
-                : 'bg-cyan-50 border-cyan-300 text-cyan-800 hover:bg-cyan-100 shadow-sm'
+                ? 'bg-[#8ab4f8]/10 border-[#8ab4f8]/40 text-[#8ab4f8] hover:bg-[#8ab4f8]/20'
+                : 'bg-[#1a73e8]/10 border-[#1a73e8]/40 text-[#1a73e8] hover:bg-[#1a73e8]/20 shadow-sm'
             }`}
-            title="Abrir consola de Búsqueda Avanzada y Correlación SQL en DuckDB"
+            title="Abrir consola de Búsqueda Avanzada y Correlación SQL en DuckDB [S]"
           >
-            <Database className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">BÚSQUEDA AVANZADA (SQL)</span>
+            <Database className="w-3.5 h-3.5 text-[#8ab4f8]" />
+            <span className="hidden sm:inline">HUNTING SQL</span>
+            <span className="font-mono text-[9px] px-1 py-0.2 rounded border border-[#8ab4f8]/40 bg-[#1e1f20] text-[#8ab4f8]">[S]</span>
           </button>
 
           {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
-            className={`p-1.5 rounded-md border transition cursor-pointer flex items-center gap-1.5 text-[11px] ${
+            className={`p-1 px-2 rounded border transition cursor-pointer flex items-center gap-1 text-[11px] ${
               isDark
-                ? 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:text-white'
-                : 'bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950 shadow-sm'
+                ? 'bg-[#282a2c] border-[#3c4043] text-[#9aa0a6] hover:text-[#e8eaed]'
+                : 'bg-white border-[#dadce0] text-[#5f6368] hover:text-[#202124] shadow-sm'
             }`}
             title="Alternar entre modo oscuro y claro"
           >
-            {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-700" />}
-            <span className="hidden md:inline">{isDark ? 'MODO CLARO' : 'MODO OSCURO'}</span>
+            {isDark ? <Sun className="w-3.5 h-3.5 text-[#fdd663]" /> : <Moon className="w-3.5 h-3.5 text-[#5f6368]" />}
+            <span className="hidden md:inline">{isDark ? 'CLARO' : 'OSCURO'}</span>
           </button>
 
           {/* Operator Badge */}
           <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded border ${
               isDark
-                ? 'bg-[#000000] border-neutral-800 text-neutral-300'
-                : 'bg-slate-100 border-slate-300 text-slate-800'
+                ? 'bg-[#131314] border-[#3c4043] text-[#e8eaed]'
+                : 'bg-[#f8f9fa] border-[#dadce0] text-[#202124]'
             }`}
           >
-            <User className="w-3 h-3 text-neutral-400" />
-            <span className="text-[11px] font-semibold">{currentUser}</span>
+            <User className="w-3 h-3 text-[#9aa0a6]" />
+            <span className="text-[11px] font-medium font-mono">{currentUser}</span>
+            <span className={`text-[9px] px-1 py-0.2 rounded border font-mono ${
+              currentUser === 'responsable'
+                ? 'border-[#81c995]/40 bg-[#81c995]/10 text-[#81c995]'
+                : 'border-[#8ab4f8]/40 bg-[#8ab4f8]/10 text-[#8ab4f8]'
+            }`}>
+              {currentUser === 'responsable' ? '[LEAD]' : '[ANALYST]'}
+            </span>
           </div>
 
           {/* Logout */}
           <button
             onClick={logout}
-            title="Cerrar sesion"
+            title="Cerrar sesión"
             className={`p-1 rounded transition cursor-pointer ${
               isDark
-                ? 'hover:bg-neutral-800 text-neutral-500 hover:text-neutral-200'
-                : 'hover:bg-slate-200 text-slate-500 hover:text-slate-800'
+                ? 'hover:bg-[#282a2c] text-[#9aa0a6] hover:text-[#e8eaed]'
+                : 'hover:bg-[#f8f9fa] text-[#5f6368] hover:text-[#202124]'
             }`}
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -312,7 +369,7 @@ export function App() {
 
       {/* Main Body with Framer Motion 3-Step Transitions */}
       <main
-        className={`flex-1 flex flex-col relative w-full h-[calc(100vh-48px)] ${
+        className={`flex-1 flex flex-col relative w-full h-[calc(100vh-44px)] ${
           selectedIncidentId ? 'overflow-y-auto' : 'overflow-hidden'
         }`}
       >
@@ -320,7 +377,7 @@ export function App() {
           
           {/* ===================================================================
               STEP 2: The Global View (Macro)
-              - Massive, unobstructed 3D Globe OR 2D Flat Map
+              - Unobstructed 3D Globe OR 2D Flat Map
               - Toggle switch between 3D Globe and 2D Flat Map
               - Floating right sidebar (Incident Feed)
               =================================================================== */}
@@ -330,15 +387,15 @@ export function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.2 }}
               className="flex-1 flex w-full h-full relative"
             >
-              {/* Massive Map Viewport */}
+              {/* Map Viewport Container */}
               <div
-                className={`map-viewport-container flex-1 w-full h-full relative overflow-hidden transition-colors duration-300 ${
-                  isDark ? 'bg-[#000000]' : 'bg-[#f8fafc]'
+                className={`map-viewport-container flex-1 w-full h-full relative overflow-hidden transition-colors ${
+                  isDark ? 'bg-[#131314]' : 'bg-[#f8f9fa]'
                 }`}
-                style={{ height: 'calc(100vh - 48px)', minHeight: 'calc(100vh - 48px)' }}
+                style={{ height: 'calc(100vh - 44px)', minHeight: 'calc(100vh - 44px)' }}
               >
                 {/* 3D Globe vs 2D Flat Map Render */}
                 <TacticalErrorBoundary>
@@ -350,23 +407,23 @@ export function App() {
                 </TacticalErrorBoundary>
 
                 {/* Macro HUD Floating Controls (Top Left) */}
-                <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 font-mono text-[11px]">
+                <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5 font-mono text-[11px]">
                   {/* Mode Selector Pill: 3D Globe vs 2D Mapamundi */}
                   <div
-                    className={`flex items-center p-1 rounded-lg border backdrop-blur-md shadow-lg ${
-                      isDark ? 'bg-[#09090b]/90 border-neutral-800' : 'bg-white/95 border-slate-300'
+                    className={`flex items-center p-0.5 rounded border shadow-sm ${
+                      isDark ? 'bg-[#1e1f20] border-[#3c4043]' : 'bg-white border-[#dadce0]'
                     }`}
                   >
                     <button
                       onClick={() => setMacroViewMode('globe')}
-                      className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                         macroViewMode === 'globe'
                           ? isDark
-                            ? 'bg-neutral-800 text-white shadow'
-                            : 'bg-slate-900 text-white shadow'
+                            ? 'bg-[#282a2c] text-[#8ab4f8] border border-[#3c4043]'
+                            : 'bg-[#f8f9fa] text-[#1a73e8] border border-[#dadce0]'
                           : isDark
-                          ? 'text-neutral-400 hover:text-white'
-                          : 'text-slate-600 hover:text-slate-950'
+                          ? 'text-[#9aa0a6] hover:text-[#e8eaed]'
+                          : 'text-[#5f6368] hover:text-[#202124]'
                       }`}
                     >
                       <Globe className="w-3.5 h-3.5" />
@@ -375,14 +432,14 @@ export function App() {
 
                     <button
                       onClick={() => setMacroViewMode('flat')}
-                      className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                         macroViewMode === 'flat'
                           ? isDark
-                            ? 'bg-neutral-800 text-white shadow'
-                            : 'bg-slate-900 text-white shadow'
+                            ? 'bg-[#282a2c] text-[#8ab4f8] border border-[#3c4043]'
+                            : 'bg-[#f8f9fa] text-[#1a73e8] border border-[#dadce0]'
                           : isDark
-                          ? 'text-neutral-400 hover:text-white'
-                          : 'text-slate-600 hover:text-slate-950'
+                          ? 'text-[#9aa0a6] hover:text-[#e8eaed]'
+                          : 'text-[#5f6368] hover:text-[#202124]'
                       }`}
                     >
                       <Map className="w-3.5 h-3.5" />
@@ -391,10 +448,10 @@ export function App() {
                   </div>
 
                   <span
-                    className={`px-2.5 py-1 rounded border inline-block w-fit text-[10px] ${
+                    className={`px-2 py-0.5 rounded border inline-block w-fit text-[10px] ${
                       isDark
-                        ? 'bg-[#09090b]/80 border-neutral-800 text-neutral-300'
-                        : 'bg-white/90 border-slate-300 text-slate-800'
+                        ? 'bg-[#1e1f20]/90 border-[#3c4043] text-[#9aa0a6]'
+                        : 'bg-white/95 border-[#dadce0] text-[#5f6368]'
                     }`}
                   >
                     VISTA GLOBAL // MACRO TELEMETRY
@@ -408,14 +465,14 @@ export function App() {
                   {/* Draggable Resizer Handle */}
                   <div
                     onMouseDown={startResizing}
-                    className={`w-1.5 hover:w-2 transition-all cursor-col-resize z-30 select-none flex items-center justify-center shrink-0 group ${
+                    className={`w-1 hover:w-1.5 transition-all cursor-col-resize z-30 select-none flex items-center justify-center shrink-0 group ${
                       isDark
-                        ? 'bg-neutral-800 hover:bg-cyan-500/60'
-                        : 'bg-slate-300 hover:bg-cyan-600/60'
-                    } ${isResizing ? 'bg-cyan-500 w-2' : ''}`}
+                        ? 'bg-[#3c4043] hover:bg-[#8ab4f8]'
+                        : 'bg-[#dadce0] hover:bg-[#1a73e8]'
+                    } ${isResizing ? 'bg-[#8ab4f8] w-1.5' : ''}`}
                     title="Arrastrar para redimensionar panel de incidencias"
                   >
-                    <div className={`w-0.5 h-8 rounded-full ${isDark ? 'bg-neutral-600 group-hover:bg-white' : 'bg-slate-400 group-hover:bg-white'}`} />
+                    <div className={`w-0.5 h-6 rounded-full ${isDark ? 'bg-[#5f6368]' : 'bg-[#9aa0a6]'}`} />
                   </div>
 
                   <IncidentFeedSidebar width={sidebarWidth} />
@@ -426,52 +483,52 @@ export function App() {
 
           {/* ===================================================================
               STEP 3: The Detail View (Micro - Focused Incident)
-              - Top Section: Focused 3D Globe (Locked to coordinates) + ReconBot
+              - Top Section: Focused 3D Globe + Scope Panel + ReconBot
               - Bottom Section: Network Topology Graph + Active Defense Motor
               - Resolution Flow: "Resolve / Check" action returning to STEP 2
-              - Natural, smooth scrolling with max-w-7xl layout
               =================================================================== */}
           {selectedIncidentId && selectedIncident && (
             <motion.div
               key="step-3-detail-view"
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-              className={`w-full flex-1 p-3 sm:p-4 lg:p-6 flex flex-col gap-5 max-w-[1720px] mx-auto pb-24 transition-colors duration-300 ${
-                isDark ? 'bg-[#000000]' : 'bg-[#f8fafc]'
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className={`w-full flex-1 p-3 lg:p-4 flex flex-col gap-3 max-w-[1720px] mx-auto pb-16 transition-colors ${
+                isDark ? 'bg-[#131314]' : 'bg-[#f8f9fa]'
               }`}
             >
               {/* Navigation Back Bar */}
               <div
                 className={`flex items-center justify-between pb-2 border-b ${
-                  isDark ? 'border-neutral-800/80' : 'border-slate-200'
+                  isDark ? 'border-[#3c4043]' : 'border-[#dadce0]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => selectIncident(null)}
-                    className={`p-1.5 rounded-lg border transition cursor-pointer flex items-center gap-1.5 font-mono text-xs ${
+                    className={`p-1 px-2 rounded border transition cursor-pointer flex items-center gap-1.5 font-mono text-xs ${
                       isDark
-                        ? 'bg-neutral-900 hover:bg-neutral-800 border-neutral-800 text-neutral-300 hover:text-white'
-                        : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-700 hover:text-slate-950 shadow-sm'
+                        ? 'bg-[#1e1f20] hover:bg-[#282a2c] border-[#3c4043] text-[#e8eaed]'
+                        : 'bg-white hover:bg-[#f8f9fa] border-[#dadce0] text-[#202124] shadow-sm'
                     }`}
-                    title="Regresar a la vista global"
+                    title="Regresar a la vista global [ESC]"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Volver a Vista Global</span>
+                    <span className="font-mono text-[9px] px-1 py-0.2 rounded border border-[#3c4043] bg-[#282a2c] text-[#9aa0a6]">[ESC]</span>
                   </button>
 
-                  <span className={`font-mono text-xs ${isDark ? 'text-neutral-600' : 'text-slate-400'}`}>/</span>
+                  <span className={`font-mono text-xs ${isDark ? 'text-[#5f6368]' : 'text-[#9aa0a6]'}`}>/</span>
 
-                  <span className="font-mono text-xs font-bold">
+                  <span className="font-mono text-xs font-bold text-[#e8eaed]">
                     {selectedIncident.id}: {selectedIncident.name}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className={isDark ? 'text-neutral-500' : 'text-slate-500'}>COORDENADAS:</span>
-                  <span className={isDark ? 'text-neutral-300 font-bold' : 'text-slate-800 font-bold'}>
+                  <span className={isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}>COORDENADAS:</span>
+                  <span className={isDark ? 'text-[#e8eaed] font-bold' : 'text-[#202124] font-bold'}>
                     [{selectedIncident.coordinates[0].toFixed(4)}, {selectedIncident.coordinates[1].toFixed(4)}]
                   </span>
                 </div>
@@ -486,10 +543,10 @@ export function App() {
               ) : (
                 <>
                   {/* Top Section: Lateral Scope Panel (Left), Unobstructed Orbital Globe (Center), ReconBot (Right) */}
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch h-auto lg:h-[500px]">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch h-auto lg:h-[480px]">
                     
                     {/* Col 1 (3 cols): Incident Scope, Blast Radius & Paper triggers */}
-                    <div className="lg:col-span-3 h-[440px] lg:h-full min-h-0">
+                    <div className="lg:col-span-3 h-[420px] lg:h-full min-h-0">
                       <IncidentScopePanel 
                         incident={selectedIncident} 
                         onOpenHunting={(ip) => {
@@ -499,21 +556,21 @@ export function App() {
                       />
                     </div>
 
-                    {/* Col 2 (5 cols): Focused 3D Globe (100% Unobstructed, zero overlay) */}
+                    {/* Col 2 (5 cols): Focused 3D Globe */}
                     <div
-                      className={`lg:col-span-5 h-[380px] lg:h-full rounded-xl border flex flex-col relative overflow-hidden shadow-xl transition-colors duration-300 ${
-                        isDark ? 'bg-[#09090b] border-neutral-800' : 'bg-white border-slate-200'
+                      className={`lg:col-span-5 h-[360px] lg:h-full rounded-md border flex flex-col relative overflow-hidden transition-colors ${
+                        isDark ? 'bg-[#1e1f20] border-[#3c4043]' : 'bg-white border-[#dadce0]'
                       }`}
                     >
                       <div
-                        className={`p-3 border-b shrink-0 flex items-center justify-between font-mono text-xs ${
-                          isDark ? 'border-neutral-800/80 bg-[#0d1015]' : 'border-slate-200 bg-slate-50'
+                        className={`p-2.5 border-b shrink-0 flex items-center justify-between font-mono text-xs ${
+                          isDark ? 'border-[#3c4043] bg-[#282a2c]' : 'border-[#dadce0] bg-[#f8f9fa]'
                         }`}
                       >
-                        <span className="font-semibold text-neutral-200">
+                        <span className="font-semibold text-[#e8eaed]">
                           ENFOQUE ORBITAL // {selectedIncident.sourceCountry.toUpperCase()}
                         </span>
-                        <span className={`text-[10px] ${isDark ? 'text-neutral-500' : 'text-slate-500'}`}>
+                        <span className={`text-[10px] ${isDark ? 'text-[#9aa0a6]' : 'text-[#5f6368]'}`}>
                           IP: {selectedIncident.sourceIp} ({selectedIncident.asn})
                         </span>
                       </div>
@@ -524,7 +581,7 @@ export function App() {
                     </div>
 
                     {/* Col 3 (4 cols): Intel & Incident Chat (ReconBot) */}
-                    <div className="lg:col-span-4 h-[460px] lg:h-full flex flex-col min-h-0">
+                    <div className="lg:col-span-4 h-[440px] lg:h-full flex flex-col min-h-0">
                       <ReconBot
                         isMissionActive={false}
                         targetReached={true}
@@ -535,7 +592,7 @@ export function App() {
                   </div>
 
                   {/* Bottom Section: Network Topology & Active Defense Motor */}
-                  <div className="space-y-4 pt-2">
+                  <div className="space-y-3 pt-1">
                     {/* 1. Network Topology Graph */}
                     <TopologyGraph />
 
