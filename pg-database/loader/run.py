@@ -61,7 +61,7 @@ class Config:
     waves: list[int] = field(default_factory=list)
     waves_auto: bool = True
     purge: bool = False
-    ignore_errors: bool = False
+    ignore_errors: bool = True
     version: str = ocsf.OCSF_VERSION_DEFAULT
     sources: dict[str, Any] = field(default_factory=dict)
 
@@ -82,7 +82,7 @@ class Config:
         cfg.only = os.environ.get("DATASET_ONLY", "")
         cfg.from_dir = os.environ.get("DATASET_FROM_DIR", "")
         cfg.purge = env_bool("DATASET_PURGE", False)
-        cfg.ignore_errors = env_bool("LOAD_IGNORE_ERRORS", False)
+        cfg.ignore_errors = env_bool("LOAD_IGNORE_ERRORS", True)
         waves = os.environ.get("DATASET_WAVES", "auto").strip().lower()
         if waves in ("", "none", "no", "0"):
             cfg.waves, cfg.waves_auto = [], False
@@ -159,11 +159,21 @@ def read_rows(path: Path, ignore_errors: bool = False, limit: int | None = None)
     if re.search(r"\.parquet$", name):
         query = f"SELECT * FROM read_parquet('{p}')"
     elif re.search(r"\.(csv|tsv)(\.gz)?$", name):
-        query = f"SELECT * FROM read_csv('{p}', header=true, all_varchar=true, ignore_errors={ign})"
+        # strict_mode=false + ignore_errors: el dataset trae lineas malformadas a proposito y
+        # DuckDB autodetecta strict_mode=true en algunos ficheros (p. ej. proxy), abortando la
+        # lectura. Hay que desactivarlo explicitamente (los datos son hostiles).
+        query = (f"SELECT * FROM read_csv('{p}', header=true, all_varchar=true, ignore_errors={ign}, "
+                 f"strict_mode=false, max_line_size=1048576)")
     else:
+        # JSONL: se lee como líneas de texto y se descartan las que no son JSON válido. El
+        # dataset incluye a propósito líneas físicamente malformadas y `read_json_objects`
+        # aborta con ellas aunque `ignore_errors` esté activo (hay que ser tolerante: los
+        # datos son hostiles). `delim` usa un carácter de control que no aparece en el JSON,
+        # así que cada línea física es una fila; `json_valid` filtra las corruptas.
         json_mode = True
-        query = (f"SELECT json FROM read_json_objects('{p}', format='auto', ignore_errors={ign}, "
-                 f"maximum_object_size=33554432)")
+        query = (f"SELECT line FROM read_csv('{p}', columns={{'line': 'VARCHAR'}}, delim='\\x01', "
+                 f"quote='', escape='', header=false, ignore_errors=true, strict_mode=false, "
+                 f"max_line_size=1048576) WHERE json_valid(line)")
     con = duckdb.connect(":memory:")
     try:
         cur = con.execute(query)
@@ -175,7 +185,10 @@ def read_rows(path: Path, ignore_errors: bool = False, limit: int | None = None)
                 break
             for r in batch:
                 if json_mode:
-                    obj = json.loads(r[0])
+                    try:
+                        obj = json.loads(r[0])
+                    except (ValueError, TypeError):
+                        continue  # red de seguridad: no debería llegar aquí (json_valid lo filtra)
                     yield ocsf.flatten(obj) if isinstance(obj, dict) else {"value": obj}
                 else:
                     yield ocsf.flatten(dict(zip(cols, r)))

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 OCSF_VERSION_DEFAULT = "1.3.0"
 VENDOR = "malackathon-2026-incidente-gsec"
@@ -75,12 +76,20 @@ SOURCE_RULES: list[tuple[str, str]] = [
     (r"file|fim", "file_activity"),
 ]
 
+# Fuentes cuyos timestamps vienen en hora LOCAL sin zona (el resto es UTC). Se usa para
+# interpretarlas correctamente: p. ej. `badges.ts_local` es Europe/Madrid (la ventana del
+# dataset cae entera en CEST, pero se resuelve con la base de datos de zonas para no fallar
+# si se cruza el cambio de hora).
+SOURCE_TZ: dict[str, str] = {
+    "badges": "Europe/Madrid",
+}
+
 # ------------------------------------------------------------------------------------------
 # Alias de columnas (ya normalizados con `norm`)
 # ------------------------------------------------------------------------------------------
 COMMON: dict[str, list[str]] = {
     "time": ["timestamp", "time", "ts", "eventtime", "datetime", "date", "timegenerated", "logtime",
-             "starttime", "receivedat", "createdat", "eventtimestamp", "timestampms"],
+             "starttime", "receivedat", "createdat", "eventtimestamp", "timestampms", "tslocal"],
     "message": ["message", "msg", "description", "summary", "rawlog", "raw", "log"],
     "severity": ["severity", "severityid", "level", "loglevel", "priority", "sev"],
     "user": ["user", "username", "usr", "account", "accountname", "userid", "subjectusername",
@@ -214,12 +223,22 @@ def _from_epoch(x: float) -> datetime | None:
     return None
 
 
-def parse_time(value: Any) -> datetime | None:
+def _localize(dt: datetime, assume_tz: str | None) -> datetime:
+    """Da zona a un datetime ingenuo: la indicada (p. ej. Europe/Madrid) o UTC por defecto."""
+    if assume_tz:
+        try:
+            return dt.replace(tzinfo=ZoneInfo(assume_tz))
+        except Exception:  # zona desconocida: no romper la carga
+            pass
+    return dt.replace(tzinfo=timezone.utc)
+
+
+def parse_time(value: Any, assume_tz: str | None = None) -> datetime | None:
     value = clean(value)
     if value is None:
         return None
     if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return value if value.tzinfo else _localize(value, assume_tz)
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float, Decimal)):
@@ -239,7 +258,7 @@ def parse_time(value: Any) -> datetime | None:
                 continue
     if dt is None:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else _localize(dt, assume_tz)
 
 
 def parse_ip(value: Any) -> str | None:
@@ -433,7 +452,7 @@ class Normalizer:
         activity_id = 0
 
         # Campos comunes
-        t = parse_time(v.get("time"))
+        t = parse_time(v.get("time"), SOURCE_TZ.get(self.source))
         if v.get("time") is not None and t is None:
             unmapped["_time_original"] = jsonable(v["time"])
         sev = parse_severity(v.get("severity"))
@@ -504,6 +523,16 @@ class Normalizer:
             put(req, "http_method", clean(v.get("method")) and str(v["method"]).upper())
             url: dict = {}
             raw_url = v.get("url")
+            if raw_url is None:
+                # El proxy publico trae scheme/host/path en columnas separadas (sin `url`):
+                # se compone la URL completa a partir de ellas.
+                scheme = clean(row.get("scheme"))
+                host = v.get("url_host") or clean(row.get("host"))
+                path = clean(row.get("path"))
+                if host:
+                    raw_url = f"{scheme}://{host}" if scheme else str(host)
+                    if path:
+                        raw_url += str(path)
             put(url, "url_string", raw_url)
             put(url, "hostname", v.get("url_host"))
             put(req, "url", url)
