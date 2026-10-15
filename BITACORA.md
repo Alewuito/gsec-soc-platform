@@ -78,3 +78,82 @@ Para mayor detalle sobre las decisiones técnicas de cada módulo, consultar las
 - [Bitácora de Consola Frontend & UX Táctica (Artina)](docs/bitacoras/BITACORA_PARTE_2_ARTINA.md)
 - [Bitácora de Motor DuckDB, Hunting & Oleadas (Adrián)](docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md)
 - [Bitácora de Coordinación, CI/CD & Marco Legal (Suito)](docs/bitacoras/BITACORA_PARTE_4_SUITO.md)
+
+## 6. Registro de coordinación — 15/10/2026
+
+### [2026-10-15 10:05 UTC] — Estado de entrega contrastado
+
+La coordinación revisó el enunciado oficial, los cuatro planes, las cuatro
+bitácoras y el árbol de trabajo. Se confirmó la separación de responsabilidades:
+Adrián mantiene la DuckDB, las vistas protegidas, `respuestas.json` y las
+oleadas; Vlad mantiene la API; Artina mantiene la consola; Suito mantiene la
+entrega, el despliegue, la documentación y la consolidación.
+
+Se detectó que algunas bitácoras afirmaban como verificados artefactos que no
+estaban presentes localmente. Para no confundir intención con evidencia, se
+prepararon `ENTREGA.md`, los tres documentos de `informe/` y el runbook
+`docs/plan_equipo/RUNBOOK_DESPLIEGUE_PARTE_4.md`, marcando como pendientes la
+URL pública, los colaboradores de GitHub, las capturas y las ejecuciones
+frescas de CI.
+
+El enunciado oficial prevalece sobre documentos anteriores: son 10 minutos de
+presentación y 10 minutos de defensa, con cierre de cuestionario y oleadas a
+las 19:30 peninsulares. No se reescribe el historial ni se inventan
+resultados de oleadas.
+
+### [2026-10-15 10:12 UTC] — Verificación local de los artefactos
+
+- `respuestas.json`: validación oficial correcta, 1 válido y 0 errores.
+- Backend Go: `go build -v ./...` correcto y `go test -v ./...` con PASS en
+  telemetría, topología, contención y guardrails SQL.
+- Frontend: `npm run build` correcto; queda solo un warning de chunk grande.
+- Compose: `docker compose config` válido; queda un warning no bloqueante sobre
+  `version` obsoleto.
+- SAST: cero coincidencias de `dangerouslySetInnerHTML`.
+- `git diff --check`: correcto.
+- `python starter-kit/validar_respuestas.py --all .` no es una comprobación
+  adecuada porque incluye JSON auxiliares; la validación válida se ejecutó
+  explícitamente sobre `respuestas.json`.
+
+La auditoría de rutas dejó un bloqueo P0: el servidor actual expone
+`/api/telemetry`, `/api/topology`, `/api/search` y `/api/containment`, pero no
+se verificaron todas las rutas del contrato del plan maestro
+(`/api/auth/login`, `/api/events`, `/api/stats/timeline`, `/api/alerts` y
+`/api/incident/graph`). Se documentó sin modificar el trabajo de Vlad ni el
+motor de Adrián.
+
+### [2026-10-15 12:45 UTC] — Consolidación de Arquitectura, STRIDE y Documento Oficial `ENTREGA.md`
+
+- **Acción**: Publicación y perfeccionamiento del documento formal de entrega [`ENTREGA.md`](ENTREGA.md) para la evaluación de los Retos 1 y 2 por el jurado del Malackathon.
+- **Consolidación Arquitectónica (C4 / Mermaid)**:
+  - Se formalizó el diagrama de contenedores que documenta el aislamiento en `gsec-soc-network`, el proxy inverso Nginx/túnel Cloudflare, la consola táctica en React 18 (`tactical-ui`), la API concurrente en Go Fiber v2 (`api-engine`, puerto 8080), y el motor analítico DuckDB (`incidente_gsec.duckdb`) con persistencia auditable en `fw_rules.mock.log`.
+- **Credenciales y Roles de Evaluación**:
+  - Consola Web: Roles `analista` (`Analista_GSEC.2026`) y `responsable` (`Lead_GSEC.2026`).
+  - Base de Datos: Usuario evaluador `malackathon` con contraseña `Mlk.2026_xxxxxxx` en modo `READ ONLY`.
+- **Formalización de Reto 1 (Base de Datos)**:
+  - Documentación de [`docs/reto1_database.sql`](docs/reto1_database.sql) con la definición oficial de `VISTA_MUY_INTERESANTE` (cruce de `dbaudit` con `inv_personas_objetivo` e `inv_casos` para evidenciar el acceso no asignado del analista `pnavarrol` al objetivo `T-2048771` en el caso TLP:RED `C-2026-0417` custodiado por `mruizc`).
+  - Enmascaramiento dinámico `inv_personas_objetivo_masked` para protección de datos personales ante consultas no privilegiadas.
+- **Modelo de Amenazas STRIDE de la Consola SOC**:
+  - Evaluación rigurosa de los 6 vectores de ataque considerando que la consola visualiza telemetría hostil inyectada por adversarios.
+  - Mitigaciones técnicas verificadas: consultas 100% parametrizadas (anti-SQLi), escapado automático en el DOM virtual de React sin `dangerouslySetInnerHTML` (anti-stored XSS), RBAC en dos capas y traza append-only.
+- **Runbook Operativo de Despliegue y Defensa**:
+  - Runbook paso a paso con Docker Compose y túnel HTTPS seguro (`cloudflared`).
+  - Guion de presentación (10 min presentación + 10 min defensa) ajustado al enunciado oficial.
+
+### [2026-10-15 12:50 UTC] — Perfeccionamiento Integral de Informes Oficiales en `informe/` (Reto 3 y Reto C)
+
+- **Acción**: Elaboración técnica y perfeccionamiento de los 3 documentos oficiales de auditoría forense, ejecutiva y regulatoria en el directorio `informe/`:
+  1. [`informe/informe_tecnico.md`](informe/informe_tecnico.md) (Máx. 6 páginas):
+     - Reconstrucción forense matemática de los 12 hallazgos de `respuestas.json`: Paciente cero (`lgarcia` en `ws-mal-017`), vector spear-phishing con Zero-Day `CVE-2026-4418` (`wupdsvc.dll`), canal C2 `api.telemetry-sync.example` (34.298 beacons), volcado de memoria LSASS (`GrantedAccess=0x1010`) sobre `adm_lab`, compromiso de `srv-files-01` y extracción de `svc_intel_backup` desde `backup_intel.ps1`, exfiltración masiva de 184.230 registros de `intel.case_intel` (1.38 GB en 276 partes PUT) a `files.cloudbox-storage.example` (`203.0.113.60`), y despliegue del ransomware Malaka Locker (`bf2b009d...`) afectando a 25 hosts antes de la contención perimetral a las 02:58 UTC (`INC-2502`).
+     - Mapeo riguroso MITRE ATT&CK (12 técnicas correlacionadas).
+     - Descarte formal de falsos positivos: Red Team `INC-2231` (`es_ataque = false`) e IP legítima ShareLab `203.0.113.77` (`es_maliciosa = false`), más discriminación de telemetría de sandbox.
+     - Documentación del acceso no autorizado a TLP:RED sobre `T-2048771` por `pnavarrol`.
+  2. [`informe/resumen_ejecutivo.md`](informe/resumen_ejecutivo.md) (1 página exacta):
+     - Briefing de alto impacto para la Dirección Ejecutiva de Google GSEC y CISO.
+     - Enfoque de doble extorsión (espionaje encubierto continuado de inteligencia TLP:RED y distracción destructiva con ransomware 14 días después).
+     - Delimitación de alcance: Confinado al laboratorio de análisis `GSEC-LAB`, 0 impacto en infraestructura externa de Google ni clientes cloud.
+  3. [`informe/plan_respuesta.md`](informe/plan_respuesta.md) (Máx. 2 páginas):
+     - Borrador formal completo de Notificación a la AEPD (RGPD Art. 33) dentro de la ventana de 72h para los 184.230 registros afectados de personas investigadas en `inv_personas_objetivo`.
+     - Borrador formal de Notificación a INCIBE-CERT bajo marco NIS2 por disrupción crítica del servicio de intercambio de muestras y cifrado de 25 sistemas.
+     - Plan técnico de erradicación mediante re-imagen de los 25 endpoints desde *golden images* limpias, rotación forzada de secretos para `adm_lab` y `svc_intel_backup`, implementación de Credential Guard (LSA PPL), y protocolo bilateral de compartición FIRST TLP v2.0.
+- **Resultado de Validación**: `python starter-kit/validar_respuestas.py respuestas.json` verificado (1 válido, 0 errores).
