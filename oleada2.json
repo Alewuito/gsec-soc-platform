@@ -1,0 +1,67 @@
+{
+  "formato": "incidente-gsec/oleada/v1",
+  "equipo": "extremoblando",
+  "oleada": 2,
+  "detectado_en": "2026-10-15T10:50:59Z",
+  "es_ataque": true,
+  "resumen": "Intrusión externa y exfiltración masiva de la base de datos de inteligencia mediante compromiso de credenciales VPN de Orlando Verdejo (overdejo) a las 10:50 UTC desde EE.UU. (198.19.139.232, IP 10.10.250.96) y de Belén Muñiz (bmuniz, administradora de servidores) a las 13:35 UTC desde Rusia (198.19.107.57, IP 10.10.250.147), existiendo viajes imposibles con presencia física en Málaga. Los atacantes ejecutaron movimiento lateral y dumping coordinado de la base de datos intel mediante pg_dump.exe empleando la cuenta de servicio svc_intel_backup en dc-01, dc-02, srv-backup-01 y srv-proxy-01, exfiltrando volcados intel_*.dump hacia destinos externos enmascarados como blog.reversing-notes.example (198.19.154.19:8443), cdn.jsdelivr.net (198.19.167.241:443) y archive.ubuntu.com (100.100.250.203:443).",
+  "entidades": {
+    "usuarios": [
+      "bmuniz",
+      "overdejo",
+      "svc_intel_backup",
+      "fcastillom",
+      "arincon",
+      "atrillo",
+      "aexposito"
+    ],
+    "equipos": [
+      "db-intel-01",
+      "dc-01",
+      "dc-02",
+      "srv-backup-01",
+      "srv-proxy-01",
+      "srv-mail-01",
+      "srv-portal-01",
+      "srv-files-01",
+      "vpn-01",
+      "ws-plt-010"
+    ],
+    "ips": [
+      "10.10.250.147",
+      "10.10.250.96",
+      "10.10.5.40",
+      "100.100.250.203",
+      "198.19.107.57",
+      "198.19.139.232",
+      "198.19.154.19",
+      "198.19.167.241"
+    ],
+    "dominios": [
+      "archive.ubuntu.com",
+      "blog.reversing-notes.example",
+      "cdn.jsdelivr.net",
+      "login.microsoftonline.com"
+    ]
+  },
+  "evidencia": [
+    "vpn: 2026-10-15T10:50:59.605Z conexion VPN exitosa de overdejo desde 198.19.139.232 (US) con IP asignada 10.10.250.96 existiendo viaje imposible con presencia fisica en GSEC",
+    "vpn: 2026-10-15T13:35:58.709Z conexion VPN exitosa de bmuniz desde 198.19.107.57 (RU) con IP asignada 10.10.250.147 existiendo viaje imposible con presencia fisica en GSEC",
+    "badges: 2026-10-15 07:57:42 y 09:40:48 fichajes fisicos B14078 de Belen Muniz en GSEC-LAB-P0-PERS y P2-TORNO confirmando su presencia en oficina durante la sesion rusa",
+    "firewall: 2026-10-15T13:22:30.993Z trafico ms-ds-smb (445/tcp) permitido desde 10.10.250.147 hacia srv-print-01 (10.10.5.90)",
+    "edr: 2026-10-15T13:08:53.403Z ejecucion de pg_dump.exe en dc-01 volcando intel_e1f9e9a6.dump y conexion externa a 198.19.167.241:443 (cdn.jsdelivr.net)",
+    "edr: 2026-10-15T13:25:34.498Z ejecucion de pg_dump.exe en srv-backup-01 volcando intel_af951825.dump y conexion externa a 198.19.154.19:8443 (blog.reversing-notes.example)",
+    "edr: 2026-10-15T13:50:54.855Z ejecucion de pg_dump.exe en srv-proxy-01 por bmuniz volcando intel_e7c7c045.dump y conexion externa a 100.100.250.203:443 (archive.ubuntu.com)",
+    "dbaudit: 63 ejecuciones de pg_dump.exe volcando la base de datos intel hacia D:\\Copias\\intel\\ mediante la cuenta de servicio svc_intel_backup"
+  ],
+  "mitre": [
+    "T1078.002",
+    "T1133",
+    "T1021.002",
+    "T1560.001",
+    "T1530",
+    "T1048.003",
+    "T1041"
+  ],
+  "regla_de_deteccion": "SELECT ts, host, user, event, image, cmdline, dst_ip, dst_port, dst_host FROM edr WHERE image LIKE '%pg_dump.exe' OR cmdline LIKE '%svc_intel_backup%intel%' OR (event = 'network_connect' AND image LIKE '%pg_dump%' AND dst_port IN (443, 8443));"
+}

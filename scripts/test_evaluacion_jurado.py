@@ -19,13 +19,19 @@ def run_cmd(cmd, cwd=None):
     return res
 
 def test_1_validar_respuestas():
-    print_step("TEST 1: Validación Oficial de respuestas.json (Reto 1 & 3)")
-    res = run_cmd([sys.executable, "starter-kit/validar_respuestas.py", "respuestas.json"])
+    print_step("TEST 1: Validación Oficial de respuestas.json y Oleadas (Reto 1 & 3)")
+    files_to_validate = ["respuestas.json"]
+    for wave_file in ["oleada1.json", "oleada2.json", "oleada3.json"]:
+        if Path(wave_file).exists():
+            files_to_validate.append(wave_file)
+    
+    cmd = [sys.executable, "starter-kit/validar_respuestas.py"] + files_to_validate
+    res = run_cmd(cmd)
     print(res.stdout)
     if res.returncode == 0 and "0 con errores" in res.stdout:
-        print("[PASS] respuestas.json cumple al 100% el esquema oficial.")
+        print(f"[PASS] {len(files_to_validate)} ficheros oficiales cumplen al 100% el esquema oficial.")
         return True
-    print(f"[FAIL] Error en respuestas.json:\n{res.stderr}")
+    print(f"[FAIL] Error en validación de esquemas oficiales:\n{res.stderr}")
     return False
 
 def test_2_sast_anti_xss():

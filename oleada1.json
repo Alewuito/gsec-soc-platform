@@ -1,6 +1,6 @@
 {
   "formato": "incidente-gsec/oleada/v1",
-  "equipo": "gsec-incident-response",
+  "equipo": "extremoblando",
   "oleada": 1,
   "detectado_en": "2026-10-15T08:35:00Z",
   "es_ataque": true,

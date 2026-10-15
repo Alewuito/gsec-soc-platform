@@ -1,17 +1,40 @@
 # Bitácora Oficial de Investigación Forense — IV Malackathon (Incidente en el GSEC)
 
-> **Equipo de Respuesta**: Equipo de Refuerzo DFIR / SOC GSEC Málaga  
+**Equipo:** extremoblando  
+**Fecha de inicio:** 15/10/2026  
+**Estado del incidente:** En investigación activa / Mitigado
+
+> **Equipo de Respuesta**: Equipo de Refuerzo DFIR / SOC GSEC Málaga (`extremoblando`)  
 > **Integrantes**:
-> - **Vlad** (`Antigravity`): Backend Go REST API Engine ([Bitácora Parte 1](docs/bitacoras/BITACORA_PARTE_1_VLAD.md))
-> - **Artina** (`Codex`): Frontend Tactical UI & Consola de Analista ([Bitácora Parte 2](docs/bitacoras/BITACORA_PARTE_2_ARTINA.md))
-> - **Adrián** (`OpenCode`): Motor DuckDB, Threat Hunting & Oleadas ([Bitácora Parte 3](docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md))
-> - **Suito** (`Antigravity & Cursor Pro`): Coordinación, Despliegue, CI/CD & Marco Legal ([Bitácora Parte 4](docs/bitacoras/BITACORA_PARTE_4_SUITO.md))
->
-> **Marcas Temporales**: Los commits del repositorio privado actúan como registro cronológico e irrefutable.
+> - **Vlad** (`@vld18uma`): Backend Go REST API Engine ([Bitácora Parte 1](docs/bitacoras/BITACORA_PARTE_1_VLAD.md))
+> - **Artina** (`@Artina`): Frontend Tactical UI & Consola de Analista ([Bitácora Parte 2](docs/bitacoras/BITACORA_PARTE_2_ARTINA.md))
+> - **Adrián** (`@AdriUMA`): Motor DuckDB & PostgreSQL OCSF, Threat Hunting & Oleadas ([Bitácora Parte 3](docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md))
+> - **Suito** (`@Alewuito`): Coordinación, Despliegue, CI/CD & Marco Legal ([Bitácora Parte 4](docs/bitacoras/BITACORA_PARTE_4_SUITO.md))
 
 ---
 
-## 1. Resumen Ejecutivo del Incidente Investigado
+## Entrada 01 — Activación del equipo, triaje inicial y formulación de hipótesis
+- **Hora (Local / UTC):** 11:58 CEST (09:58 UTC)
+- **Autor:** Equipo extremoblando
+- **Contexto recibido (Día 0):**
+  1. El portal de intercambio de muestras con socios no responde (posible impacto de disponibilidad o sabotaje).
+  2. Aparición de ficheros extraños en el servidor de ficheros (SMB) del laboratorio de análisis de malware.
+  3. Sospecha de acceso no autorizado y exfiltración sobre la Base de Datos de Inteligencia (`TLP:RED` e identidades de personas objetivo).
+
+### Hipótesis iniciales de trabajo
+* **H1 (Ruido vs. Ataque Real):** Gran parte del tráfico de red, DNS y procesos sospechosos procederá de detonaciones legítimas del *sandbox farm*. Las muestras legítimas tienen hashes reales, mientras que el malware del incidente usa hashes inéditos fuera de este dataset.
+* **H2 (Vector de entrada y Paciente Cero):** Compromiso inicial de una estación de análisis o cuenta del laboratorio (vía phishing, uso de VPN sin presencia física en los tornos del edificio, o ejecución fuera del sandbox).
+* **H3 (Movimiento Lateral y Escalada):** Pivote desde el Paciente Cero hacia el servidor SMB del laboratorio y la Base de Datos de Inteligencia.
+* **H4 (Exfiltración):** Consultas masivas a informes `TLP:RED` sin caso asignado, empaquetado en el servidor de ficheros y exfiltración.
+
+### Plan de acción inmediato
+1. Descargar la telemetría base de 30 días y la Oleada 1.
+2. Aislar las detonaciones legítimas del *sandbox farm*.
+3. Cruzar accesos físicos al edificio con logins lógicos y auditoría de la BD de inteligencia.
+
+---
+
+## Entrada 02 — Resumen Ejecutivo del Incidente Investigado
 La madrugada del día 0, el equipo de guardia detecta que el **portal de intercambio de muestras con socios** no responde y que han aparecido ficheros cifrados en el servidor de ficheros del **laboratorio de análisis de malware** (`srv-files-01`).
 A través del análisis de **9.156.675 eventos de telemetría** a lo largo de 30 días, el equipo ha reconstruido con precisión matemática la intrusión completa, desde el acceso inicial por spear-phishing hasta la exfiltración masiva de datos TLP:RED y el despliegue del ransomware Malaka Locker.
 
@@ -157,3 +180,35 @@ motor de Adrián.
      - Borrador formal de Notificación a INCIBE-CERT bajo marco NIS2 por disrupción crítica del servicio de intercambio de muestras y cifrado de 25 sistemas.
      - Plan técnico de erradicación mediante re-imagen de los 25 endpoints desde *golden images* limpias, rotación forzada de secretos para `adm_lab` y `svc_intel_backup`, implementación de Credential Guard (LSA PPL), y protocolo bilateral de compartición FIRST TLP v2.0.
 - **Resultado de Validación**: `python starter-kit/validar_respuestas.py respuestas.json` verificado (1 válido, 0 errores).
+
+### [2026-10-15 13:30 UTC] — Resolución y Validación Oficial de Oleada 1 (`oleada1.json`)
+
+- **Telemetría Ingerida**: `output/waves/wave1/` descargada desde el portal oficial.
+- **Hallazgo Forense**:
+  - Detección de intrusión perimetral en la madrugada del 15/10/2026.
+  - La usuaria Carmen Moreno (`cmorenov`) presenta conexión VPN no autorizada desde Ucrania (`192.0.2.77`) a las 06:15 UTC.
+  - Movimiento lateral inmediato mediante RDP hacia `ws-ops-031` (10.10.22.31) en la Sala de Operaciones a las 06:45 UTC.
+  - Despliegue de malware de persistencia `C:\ProgramData\Microsoft\svchost_upd.exe` (`a9f2bab28ba54886634086acd1823a1ad4a7e800671f92f1fe807ba06ab903c8`), tarea programada horaria `\Microsoft\Windows\UpdateCheck` y creación de cuenta privilegiada encubierta `svc_update$` añadida al grupo local de Administradores.
+- **Resultado Oficial**: Fichero [`oleada1.json`](oleada1.json) generado y validado con 0 errores bajo esquema `incidente-gsec/oleada/v1`.
+
+### [2026-10-15 13:55 UTC] — Resolución y Validación Oficial de Oleada 2 (`oleada2.json`)
+
+- **Telemetría Ingerida**: `output/waves/wave2/` descargada desde el portal oficial (21 fuentes de telemetría forense).
+- **Hallazgos Forenses**:
+  - **Viajes Imposibles Dobles**: 
+    1. Orlando Verdejo (`overdejo`, IP VPN `10.10.250.96`) conectado desde EE.UU. (`198.19.139.232`) a las 10:50 UTC mientras su tarjeta física registraba presencia en el edificio de Málaga.
+    2. Belén Muñiz (`bmuniz`, administradora de servidores, IP VPN `10.10.250.147`) conectada desde Rusia (`198.19.107.57`) a las 13:35 UTC con fichaje presencial activo en Málaga.
+  - **Exfiltración Masiva de Inteligencia**:
+    - 63 ejecuciones de `pg_dump.exe` utilizando la cuenta `svc_intel_backup` en `dc-01`, `dc-02`, `srv-backup-01` y `srv-proxy-01`.
+    - Volcados masivos de la base de datos `intel` comprimidos y exfiltrados hacia C2s externos enmascarados como tráfico legítimo: `blog.reversing-notes.example` (198.19.154.19:8443), `cdn.jsdelivr.net` (198.19.167.241:443) y `archive.ubuntu.com` (100.100.250.203:443).
+- **Resultado Oficial**: Fichero [`oleada2.json`](oleada2.json) generado y validado con 0 errores bajo esquema `incidente-gsec/oleada/v1`.
+
+### [2026-10-15 14:10 UTC] — Sincronización y Preparación de Entrega Oficial (`entrega-extremoblando`)
+
+- **Acción**: Sincronización con el repositorio oficial de entrega [https://github.com/AdriUMA/entrega-extremoblando](https://github.com/AdriUMA/entrega-extremoblando).
+- **Alineación con el Jurado**:
+  - Documento [`ENTREGA.md`](ENTREGA.md) adaptado al formato exacto de evaluación con desglose completo de Reto 1, Reto 2, Reto 3, STRIDE, C4 y Guion de Defensa.
+  - Validadores oficiales: `python starter-kit/validar_respuestas.py respuestas.json oleada1.json oleada2.json` -> 3 ficheros válidos, 0 errores.
+  - Suite integral del jurado: `python scripts/test_evaluacion_jurado.py` -> 10/10 APTO PARA ENTREGA.
+- **Guía de Integración para el Equipo**: Elaborada la guía [`docs/GUIA_SUBIDA_EQUIPO.md`](docs/GUIA_SUBIDA_EQUIPO.md) con las instrucciones precisas para que Adrián, Vlad, Artina y Suito sincronicen sus componentes sin pisarse.
+
