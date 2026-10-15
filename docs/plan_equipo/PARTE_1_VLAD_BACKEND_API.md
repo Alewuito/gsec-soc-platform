@@ -1,8 +1,8 @@
 # Tarea Parte 1 — Vlad (Antigravity): Backend Go REST API Engine
 
-> **Objetivo**: Desarrollar y servir la API REST de alto rendimiento en Go Fiber (`api-engine` escuchando en el puerto `8080`), consumiendo la base de datos `incidente_gsec.duckdb` preparada por Adrián, garantizando autenticación por roles, consultas 100% parametrizadas (anti-inyección SQL) y cumplimiento estricto de los contratos JSON.  
+> **Objetivo**: Desarrollar y servir una API REST autónoma de alto rendimiento en Go Fiber (`api-engine` escuchando en el puerto `8080`), validada primero con un repositorio simulado y preparada para consumir mediante adaptador la base de datos `incidente_gsec.duckdb` de Adrián en la Fase 5, garantizando autenticación por roles, consultas 100% parametrizadas (anti-inyección SQL) y cumplimiento estricto de los contratos JSON.
 > **Directorio de trabajo principal**: `gsec-soc-platform/api-engine/`  
-> **Base de Datos de consulta**: `incidente_gsec.duckdb` (modo lectura de telemetría)  
+> **Repositorio de desarrollo**: `MockTelemetryRepository` con fixtures locales; DuckDB se conecta mediante adaptador en la Fase 5
 > **Modelo de IA**: Antigravity (Google DeepMind)  
 > **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md)
 

@@ -1,6 +1,6 @@
 # Tarea Parte 2 — Artina (Codex): Frontend Tactical UI & Consola de Analista
 
-> **Objetivo**: Integrar en la consola existente (`tactical-ui`) los requerimientos funcionales y de seguridad estrictos del **Reto 2 (Desarrollo Web)** y refactorizar el diseño al estándar pragmático **"Google Internal SecOps"** siguiendo la **Interfaz de Colores de Análisis de Ciberseguridad**.  
+> **Objetivo**: Desarrollar de forma autónoma en `tactical-ui` los requerimientos funcionales y de seguridad estrictos del **Reto 2 (Desarrollo Web)** y refactorizar el diseño al estándar pragmático **"Google Internal SecOps"** siguiendo la **Interfaz de Colores de Análisis de Ciberseguridad**, usando fixtures locales antes de conectar la API real.
 > **Directorio de trabajo principal**: `gsec-soc-platform/tactical-ui/`  
 > **Tecnologías**: React 18, Vite 6, TypeScript, Tailwind CSS, Framer Motion, Zustand.  
 > **Modelo de IA**: Codex  
@@ -19,6 +19,10 @@ grafo, MITRE y playbook con el backend apagado. El handoff incluirá el build,
 tests de componentes, capturas y la lista de endpoints consumidos.
 
 ## 1. Misión Principal
+
+El backend `http://localhost:8080` no es un requisito durante el desarrollo.
+La conexión real se valida únicamente en la Fase 5 mediante el adaptador
+`HttpApiClient`.
 
 El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es:
 1. **Interfaz de Colores de Ciberseguridad**:
