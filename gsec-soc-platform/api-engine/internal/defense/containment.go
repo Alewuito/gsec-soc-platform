@@ -11,7 +11,7 @@ package defense
 //   y ejecuta la persistencia y auditoría de reglas en el sistema operativo.
 //
 // CONTRATO API:
-//   .agents/skills/gsec-soc-platform/references/api-contracts.md
+//   docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md
 //
 // =============================================================================
 

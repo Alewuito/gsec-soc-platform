@@ -3,7 +3,7 @@
 > **Objetivo**: Liderar la entrega institucional, garantizar el acceso público y seguro de la consola para el jurado (**Reto 2**), documentar los accesos y seguridad en **`ENTREGA.md`**, consolidar las bitácoras en **`BITACORA.md`**, y elaborar la documentación ejecutiva y legal del **Reto C (Tabletop, INCIBE y AEPD)**.  
 > **Herramientas**: Antigravity, Cursor Pro, Cloudflare Tunnel / ngrok, Docker Compose.  
 > **Directorio de entrega**: `informe/`, `ENTREGA.md`, `BITACORA.md`.  
-> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_4_SUITO.md)
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](../../docs/bitacoras/BITACORA_PARTE_4_SUITO.md)
 
 ---
 

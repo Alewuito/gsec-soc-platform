@@ -8,12 +8,16 @@ echo.
 cd /d "%~dp0"
 
 echo [1/2] Iniciando Backend Go Fiber (Motor DuckDB OLAP Anillo 0)...
+set "GO_CMD=go"
+if exist "C:\Program Files\Go\bin\go.exe" set "GO_CMD="C:\Program Files\Go\bin\go.exe""
+if not exist "%~dp0api-engine\data\day_15.json" (
+    echo     Generando fixtures de telemetria...
+    pushd "%~dp0api-engine" && %GO_CMD% run ./cmd/generator && popd
+)
 if exist "%~dp0api-engine\api-engine.exe" (
     start "GSEC Backend (api-engine :8080)" cmd /k "cd /d "%~dp0api-engine" && api-engine.exe"
-) else if exist "C:\Program Files\Go\bin\go.exe" (
-    start "GSEC Backend (Go :8080)" cmd /k "cd /d "%~dp0api-engine" && "C:\Program Files\Go\bin\go.exe" run cmd/server/main.go"
 ) else (
-    start "GSEC Backend (Go :8080)" cmd /k "cd /d "%~dp0api-engine" && go run cmd/server/main.go"
+    start "GSEC Backend (Go :8080)" cmd /k "cd /d "%~dp0api-engine" && %GO_CMD% run ./cmd/server"
 )
 
 echo [2/2] Iniciando Frontend Tactico React (Vite :5173)...

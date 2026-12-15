@@ -1,9 +1,13 @@
 {
-  "name": "malackathon-root",
+  "name": "gsec-soc-platform",
   "private": true,
   "scripts": {
+    "install:ui": "npm --prefix gsec-soc-platform/tactical-ui ci",
     "dev": "npm --prefix gsec-soc-platform/tactical-ui run dev",
     "build": "npm --prefix gsec-soc-platform/tactical-ui run build",
-    "preview": "npm --prefix gsec-soc-platform/tactical-ui run preview"
+    "preview": "npm --prefix gsec-soc-platform/tactical-ui run preview",
+    "test:backend": "cd gsec-soc-platform/api-engine && go run ./cmd/generator && go test -v ./...",
+    "docker:up": "docker compose -f gsec-soc-platform/docker-compose.yml up --build",
+    "docker:down": "docker compose -f gsec-soc-platform/docker-compose.yml down"
   }
 }

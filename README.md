@@ -1,360 +1,159 @@
-# GSEC SENTINEL // SOC INCIDENT RESPONSE PLATFORM v6.2
-### Plataforma Táctica de Ciberdefensa Forense Zero-Day // Malackathon UMA
+# GSEC Sentinel — SOC Incident Response Platform
+
+Plataforma táctica de respuesta a incidentes (SOC) orientada a la detección, triaje y contención forense de amenazas **Zero-Day**. Desarrollada para el reto **Google GSEC** del **III Malackathon (ETSII · Universidad de Málaga)** por el equipo *Extremoblando*.
+
+![Go 1.24](https://img.shields.io/badge/Go-1.24%20%7C%20Fiber%20v2-00ADD8?style=flat-square)
+![DuckDB OLAP](https://img.shields.io/badge/DuckDB-OLAP%201.68M%20events-FFF000?style=flat-square&logoColor=black)
+![React 18](https://img.shields.io/badge/React%2018-TypeScript%20%7C%20Vite-3178C6?style=flat-square)
+![PostgreSQL OCSF](https://img.shields.io/badge/PostgreSQL-OCSF%20Schema-4169E1?style=flat-square)
+![License](https://img.shields.io/badge/License-All%20Rights%20Reserved%20(Permission%20Required)-b91c1c?style=flat-square)
 
 ---
 
-## 1. Vision General del Proyecto
+## Resumen
 
-**GSEC SENTINEL** es una plataforma táctica de respuesta a incidentes de alta precisión orientada a la detección, contención y análisis forense de ataques **Zero-Day**. Desarrollada bajo los estándares visuales y de ingeniería de centros de operaciones de seguridad de grado militar y gubernamental (referencia Google Chronicle y Mandiant), la interfaz erradica cualquier artificio decorativo superfluo (*zero emojis*, paleta bicromática táctica y tipografía técnica monospace) en favor de la máxima densidad informativa y eficacia operativa.
+**GSEC Sentinel** combina un motor analítico concurrente en **Go (Fiber + DuckDB en memoria)** capaz de indexar y consultar **1.679.200 eventos** en sub-segundos con una interfaz táctica en **React + TypeScript** inspirada en consolas SecOps como Google Chronicle y Mandiant.
 
-La plataforma está diseñada para operar como una **máquina de estados estricta en 3 pasos**, garantizando que un analista no sufra sobrecarga cognitiva al iniciar sesión y disponga de las herramientas forenses necesarias para mitigar amenazas sin firmas previas.
+La plataforma sigue una **máquina de estados estricta en 3 pasos** diseñada para reducir la carga cognitiva del analista en incidentes sin firma previa:
 
----
-
-## 2. Cómo Ejecutar el Proyecto Completo
-
-Dispones de tres modalidades sencillas para ejecutar la plataforma completa (Backend Go con motor DuckDB OLAP + Frontend Táctico React):
+```text
+[1. Acceso y rol RBAC] -> [2. Vista global 3D/2D + Triaje] -> [3. Detalle forense + Playbook en 4 compuertas]
+```
 
 ---
 
-### Opción 1: Lanzador Automatizado en 1 Clic (Recomendado para Windows)
-En la carpeta [`gsec-soc-platform/`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/gsec-soc-platform), ejecuta el lanzador:
-- **Doble clic en**: `start-platform.bat`  
-- O desde PowerShell:
-  ```powershell
-  .\gsec-soc-platform\start-platform.ps1
-  ```
-*Este script inicia automáticamente el Backend Go en el puerto `8080`, el Frontend React en el puerto `5173`, e inicia tu navegador en `http://localhost:5173`.*
+## Inicio rápido
 
----
+### Opción 1 — Docker Compose (recomendada)
 
-### Opción 2: Modo Dos Terminales (Desarrollo / Evaluación Manual)
+Levanta el backend Go (con los 30 días de telemetría pregenerados en la imagen) y el frontend servido tras Nginx en un solo comando:
 
-1. **Terminal 1 — Iniciar Backend Go (Motor DuckDB OLAP):**
-   ```powershell
-   cd gsec-soc-platform\api-engine
-   go run cmd/server/main.go
+```bash
+docker compose -f gsec-soc-platform/docker-compose.yml up --build
+```
+
+- **Consola táctica (UI):** `http://localhost:5173`
+- **API Go + DuckDB:** `http://localhost:8080` (`GET /health`)
+
+También disponible desde la raíz con `npm run docker:up` y `npm run docker:down`.
+
+### Opción 2 — Desarrollo local (Go 1.24+ y Node.js 20+)
+
+1. **Backend Go + motor DuckDB OLAP:**
+   ```bash
+   cd gsec-soc-platform/api-engine
+   go run ./cmd/generator
+   go run ./cmd/server
    ```
-   *(Ingiere e indexa 1,679,200 eventos en memoria RAM en sub-segundos y escucha en `http://localhost:8080`)*.
-
-2. **Terminal 2 — Iniciar Frontend Táctico React (Vite):**
-   ```powershell
-   cd gsec-soc-platform\tactical-ui
+2. **Frontend React + Vite** (en otra terminal):
+   ```bash
+   cd gsec-soc-platform/tactical-ui
+   npm ci
    npm run dev
    ```
-   *(Arranca el servidor Vite con proxy inverso integrado en `http://localhost:5173`)*.
+3. Abre `http://localhost:5173`.
 
-3. **Abrir en el Navegador:**
-   Navega a [http://localhost:5173](http://localhost:5173).
+En **Windows**, también puedes usar el lanzador de 1 clic desde la raíz del repositorio:
+
+```powershell
+.\gsec-soc-platform\start-platform.ps1
+```
+
+### Opción 3 — Previsualización standalone (sin backend ni Node.js)
+
+Abre [`gsec-soc-platform/preview.html`](./gsec-soc-platform/preview.html) directamente en cualquier navegador moderno para inspeccionar el visor cartográfico, el avatar HUD SARGENTIN y el flujo del playbook forense.
 
 ---
 
-### Opción 3: Despliegue con Docker Compose (Contenedores Aislados)
+## Pruebas y verificación
 
-Si dispones de Docker Desktop instalado:
 ```bash
-cd gsec-soc-platform
-docker compose up --build
+# Suite automatizada del backend Go (15/15 PASS)
+cd gsec-soc-platform/api-engine
+go run ./cmd/generator
+go test -v ./...
+
+# Compilación de producción y chequeo TypeScript del frontend
+cd gsec-soc-platform/tactical-ui
+npm ci
+npm run build
+
+# Validación de entregables oficiales JSON
+python3 starter-kit/validar_respuestas.py --schema-dir starter-kit respuestas.json oleada1.json oleada2.json
 ```
-- **Backend Fiber API**: `http://localhost:8080`
-- **Frontend Táctico Nginx**: `http://localhost:5173` y `http://localhost:80`
+
+La integración continua en [`.github/workflows/ci-console.yml`](./.github/workflows/ci-console.yml) ejecuta la validación de esquemas JSON, el build TypeScript + chequeo anti-XSS (`dangerouslySetInnerHTML`) y los tests del backend Go en cada push.
 
 ---
 
-### 🧪 Verificación de Pruebas Automatizadas
+## Capacidades principales
 
-- **Test Suite Backend Go (15/15 Tests PASS):**
-  ```powershell
-  cd gsec-soc-platform\api-engine
-  go test -v ./...
-  ```
-- **Compilación de Producción Frontend (TypeScript + Vite):**
-  ```powershell
-  cd gsec-soc-platform\tactical-ui
-  npm run build
-  ```
-
----
-
-### Modalidad B: Previsualizacion Standalone Directa (Sin Node.js)
-
-Si deseas inspeccionar la interfaz de forma inmediata sin arrancar ningún servidor local:
-1. Haz doble clic sobre el archivo [`preview.html`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/preview.html) en el Explorador de Windows.
-2. Se abrirá en tu navegador predeterminado (Chrome, Edge o Firefox) con todas las librerías cargadas vía CDN (Tailwind, Lucide, Apache ECharts), soporte completo para el avatar de SARGENTIN, el conmutador de mapas y el Playbook Forense.
+- **Motor OLAP sub-segundo (Go + DuckDB):** ingesta de 30 días de telemetría (1,68M eventos) con búsqueda filtrada, distribución diaria y agregación de ancho de banda/anomalías.
+- **Cartografía táctica dual:** globo orbital 3D (Three.js / `react-globe.gl`) y mapamundi vectorial 2D (Apache ECharts + Natural Earth 110m) anclados sobre la sede defendida (`Málaga HQ [-4.4212, 36.7201]`), con modo pantalla completa y tema oscuro/claro.
+- **Workbench de triaje y RBAC:** vistas diferenciadas por rol (`OPERADOR-7`, `CISO-ALPHA`, `LEAD-FORENSIC`), filtros combinables, notas de caso y bloqueo de acciones privilegiadas.
+- **Playbook forense Zero-Day en 4 compuertas:** secuencia obligatoria sin resolución mágica en un clic:
+  1. `/investigar` — volcado de memoria y extracción de IoCs SHA-256.
+  2. `/aislar_host` — aislamiento del host y traza de regla `iptables`/XDP.
+  3. `/crear_senuelo` — despliegue de honeypot de engaño activo (Cowrie/Dionaea) y desvío de tráfico.
+  4. `/auditar` — firma del certificado forense y cierre del incidente.
+- **Topología de red y capa OCSF:** visualización de nodos comprometidos/aislados (estilo eBPF / Cilium Hubble) y esquema normalizado en **PostgreSQL OCSF** con loader Python en [`pg-database/`](./pg-database).
 
 ---
 
-## 3. Arquitectura Frontend y Flujo de Usuario (3 Pasos)
+## Estructura del repositorio
 
-```
-[ PASO 1: Acceso Táctico ]
-           │
-           ▼
-[ PASO 2: Vista Global Macro ] ──────► [ Conmutador: Globo 3D / Mapamundi 2D ]
-           │                            [ Sede Defendida: Málaga HQ (-4.4212, 36.7201) ]
-           │                            [ Botón EXPANDIR MAPA (100% Pantalla) ]
-           ▼
-[ PASO 3: Detalle Forense Micro ] ───► [ SARGENTIN HUD Avatar (Visor de 4 Estados) ]
-                                       [ Topología eBPF / Cilium Hubble ]
-                                       [ Playbook Zero-Day en 4 Compuertas ]
-```
-
-### Paso 1: Control de Acceso Táctico
-- Pantalla de identificación minimalista con soporte para indicativos de llamada de analistas (`OPERADOR-7`, `CISO-ALPHA`, `LEAD-FORENSIC`).
-- Verificación de credenciales con transición cinemática hacia el centro de mando.
-
-### Paso 2: Vista Global Macro (Cartografia Colosal de Borde a Borde)
-- **Escala de Pantalla Completa:** El visor cartográfico ya no queda confinado a la mitad de la pantalla; se expande verticalmente hasta la base de la ventana cubriendo el 100% del viewport.
-- **Conmutador Cartográfico Dual:**
-  - **Globo Orbital 3D:** Renderizado tridimensional con Three.js (`react-globe.gl`), rotación inercial continua y arcos balísticos geodésicos.
-  - **Mapamundi 2D Plano:** Motor cartográfico Apache ECharts alimentado por el dataset vectorial auténtico `world.json` (Natural Earth 110m). Soporta navegación activa (*roam*) con zoom mediante rueda de ratón y arrastre panorámico.
-- **Anclaje Inamovible de la Sede Defendida:**  
-  La **Sede Central de Málaga (ETSII UMA)** se encuentra estrictamente fijada en las coordenadas geográficas `[-4.4212, 36.7201]` (Andalucía, España). Los arcos y nodos de ataque convergen visualmente sobre esta posición sin sufrir desfases ni desplazamientos relativos.
-- **Boton «EXPANDIR MAPA»:** Permite colapsar el panel lateral de incidencias en cualquier momento para obtener una vista panorámica limpia de 360 grados.
-- **Conmutador Temático Dual:**
-  - **Modo Oscuro:** Fondo negro puro (`#000000`), superficies en zinc profundo (`#09090b`) y contrastes tácticos cian/rojo/verde.
-  - **Modo Claro:** Fondo gris quirúrgico (`#f8fafc`), paneles en blanco puro y trazos contrastados en gris pizarra.
-
-### Paso 3: Vista de Detalle Forense Micro (Incidente Enfocado)
-Al pulsar sobre cualquier vector de ataque (desde el mapa o desde el feed lateral), la interfaz transiciona al espacio de contención activa:
-
-1. **Avatar HUD «SARGENTIN» (SROT-N) en Alta Resolucion:**
-   - Ilustración vectorial SVG de inspiración táctico-militar basada en la referencia: boina verde facetada con estrella roja, estructura mandibular blindada y visor dinámico.
-   - **Ciclo de Estados del Visor:**
-     - `NOMINAL` (Naranja ámbar `#f97316`): Monitorización rutinaria.
-     - `CRISIS` (Rojo táctico `#ef4444`): Detección activa de vulnerabilidad zero-day sin firma.
-     - `PROCESSING` (Pulsación modulada): Procesamiento de comandos forenses o volcados.
-     - `RESOLVED` (Verde esmeralda `#22c55e`): Mitigación y firma de auditoría completadas.
-
-2. **Playbook Forense Zero-Day en 4 Compuertas Obligatorias:**  
-   Dado que una vulnerabilidad Zero-Day carece de parches oficiales inmediatos, se descartan los botones de resolución mágica en un clic. El operador debe ejecutar secuencialmente:
-   - **Compuerta 1 (`/investigar`):** Volcado de memoria volátil del proceso vulnerado y extracción de IoCs criptográficos (SHA-256).
-   - **Compuerta 2 (`/aislar_host`):** Inyección de regla en anillo 0 del kernel (`iptables -A INPUT -s <IP> -j DROP`) y transición del nodo a estado ámbar en la topología.
-   - **Compuerta 3 (`/crear_senuelo`):** Despliegue de señuelo Honeypot de engaño activo (Cowrie/Dionaea) y redirección del tráfico hostil mediante eBPF.
-   - **Compuerta 4 (`/auditar`):** Firma digital del certificado forense por parte del analista y emisión del informe para archivo formal.
-
-3. **Grafo de Topologia de Red Dinamico:**
-   - Visualización interactiva de nodos (Edge Gateway, SQL Vault, Contenedores Kubernetes, Honeypot Cowrie).
-   - Reflejo en tiempo real del estado de cuarentena y de los flujos de tráfico interceptados.
-
----
-
-## 4. Arquitectura y Planificacion del Backend (Go + DuckDB + eBPF + Wazuh)
-
-Para la siguiente fase de desarrollo de la plataforma, el backend se implementará en **Go** para garantizar latencias inferiores a 5 ms y concurrencia masiva mediante goroutines.
-
-### 4.1. Estructura de Directorios del Backend
-
-```
-backend/
-├── cmd/
-│   └── api-server/
-│       └── main.go                 # Punto de entrada del servidor Go
-├── internal/
-│   ├── config/                     # Variables de entorno y configuraciones
-│   │   └── config.go
-│   ├── duckdb/                     # Motor analítico columnar DuckDB
-│   │   ├── connection.go           # Pool de conexiones DuckDB en memoria o fichero
-│   │   ├── migrations/             # Esquemas SQL de tablas analíticas
-│   │   │   └── 001_init.sql
-│   │   └── repository.go           # Consultas analíticas ultrarrápidas de telemetría
-│   ├── ebpf/                       # Sondas de kernel con cilium/ebpf
-│   │   ├── bpf/
-│   │   │   ├── tc_filter.c         # Programa eBPF Traffic Control (TC)
-│   │   │   └── kprobe_connect.c    # Kprobe para sys_enter_connect
-│   │   ├── loader.go               # Carga de objetos eBPF en el kernel de Linux
-│   │   └── listener.go             # Ingesta de ring buffers de eventos de kernel
-│   ├── wazuh/                      # Integración con Wazuh Active Defense
-│   │   ├── client.go               # Cliente REST API de Wazuh Manager
-│   │   └── active_response.go      # Disparo de scripts AR (Active Response) en agentes
-│   ├── soar/                       # Automatización con Shuffle SOAR
-│   │   ├── client.go               # Webhooks hacia flujos de trabajo de Shuffle
-│   │   └── honeypot_manager.go     # Despliegue dinámico de contenedores señuelo
-│   ├── handlers/                   # Controladores HTTP REST
-│   │   ├── telemetry_handler.go
-│   │   ├── topology_handler.go
-│   │   └── playbook_handler.go
-│   └── websocket/                  # Streaming de eventos a 60 FPS
-│       ├── hub.go                  # Gestor de conexiones concurrentes
-│       └── client.go               # Serialización JSON optimizada
-├── go.mod
-└── go.sum
+```text
+├── gsec-soc-platform/
+│   ├── api-engine/        # Backend Go Fiber v2 + motor DuckDB OLAP + tests + Dockerfile
+│   ├── tactical-ui/       # Frontend React 18 + Vite + TypeScript + Three.js + ECharts + Nginx
+│   ├── docker-compose.yml # Despliegue contenerizado api-engine + tactical-ui
+│   ├── preview.html       # Vista previa standalone sin dependencias locales
+│   └── start-platform.*   # Lanzadores rápidos para Windows (.ps1 / .bat)
+├── pg-database/           # Base de datos PostgreSQL con esquema OCSF, auditoría y loader Python
+├── informe/               # Resumen ejecutivo, informe técnico y plan de respuesta
+├── docs/                  # Especificaciones técnicas, RBAC, paleta SOC y bitácoras
+├── scripts/               # Scripts Python de análisis forense de oleadas y telemetría
+├── starter-kit/           # Esquemas JSON y validador de entregables del reto
+└── LICENSE                # Licencia (todos los derechos reservados — uso bajo permiso)
 ```
 
 ---
 
-### 4.2. Esquema de Datos en DuckDB (`internal/duckdb/migrations/001_init.sql`)
+## Endpoints principales de la API
 
-DuckDB se emplea como el motor columnar forense para procesar millones de registros de telemetría por segundo sin necesidad de una base de datos pesada:
-
-```sql
--- Tabla columnar para flujos de red analizados por eBPF
-CREATE TABLE IF NOT EXISTS network_flows (
-    flow_id UUID PRIMARY KEY,
-    timestamp TIMESTAMP NOT NULL,
-    source_ip VARCHAR(45) NOT NULL,
-    source_port INTEGER NOT NULL,
-    target_ip VARCHAR(45) NOT NULL,
-    target_port INTEGER NOT NULL,
-    protocol VARCHAR(10) NOT NULL,
-    bytes_transferred BIGINT NOT NULL,
-    asn_origin VARCHAR(20),
-    country_code VARCHAR(3),
-    mitre_tactic VARCHAR(50),
-    quarantine_state VARCHAR(20) DEFAULT 'ACTIVE_BREACH'
-);
-
--- Tabla para almacenamiento de volcados de memoria y firmas forenses
-CREATE TABLE IF NOT EXISTS memory_dumps (
-    dump_id UUID PRIMARY KEY,
-    incident_id VARCHAR(20) NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    process_name VARCHAR(100) NOT NULL,
-    pid INTEGER NOT NULL,
-    payload_hash_sha256 VARCHAR(64) NOT NULL,
-    dump_size_bytes BIGINT NOT NULL,
-    yara_rule_matched VARCHAR(100),
-    analyst_callsign VARCHAR(50) NOT NULL
-);
-
--- Libro mayor inmutable de auditoría (Audit Ledger)
-CREATE TABLE IF NOT EXISTS audit_ledger (
-    audit_id UUID PRIMARY KEY,
-    incident_id VARCHAR(20) NOT NULL,
-    signed_at TIMESTAMP NOT NULL,
-    operator_callsign VARCHAR(50) NOT NULL,
-    iptables_rule_persisted VARCHAR(255) NOT NULL,
-    honeypot_diverted VARCHAR(100) NOT NULL,
-    forensic_hash VARCHAR(64) NOT NULL,
-    resolution_status VARCHAR(20) NOT NULL
-);
-
--- Índices analíticos para consultas instantáneas
-CREATE INDEX idx_network_timestamp ON network_flows(timestamp);
-CREATE INDEX idx_network_source_ip ON network_flows(source_ip);
-CREATE INDEX idx_memory_incident ON memory_dumps(incident_id);
-```
-
----
-
-### 4.3. Contratos de la API REST y WebSockets
-
-Todos los payloads cumplen estrictamente con los contratos acordados:
-
-#### A. Telemetría Forense Global
-- **Ruta:** `GET /api/telemetry?day=15`
-- **Respuesta (`200 OK`):**
-  ```json
-  {
-    "day": 15,
-    "status": "CRITICAL_EXFILTRATION",
-    "emergency": true,
-    "total_events": 154200,
-    "metrics": {
-      "outbound_bandwidth_mb": 4820.5,
-      "failed_logins": 1420,
-      "compromised_entities": 3
-    },
-    "anomalies": [
-      {
-        "timestamp": "2026-10-15T03:14:22Z",
-        "anomaly_type": "ZERO_DAY_DB_EXFIL",
-        "source_ip": "10.0.4.15",
-        "target_ip": "194.26.29.112",
-        "severity": "CRITICAL",
-        "mitre_tactic": "TA0010: EXFILTRATION",
-        "mitre_technique": "T1048.003: Exfiltration Over Alternative Protocol",
-        "description": "Flujo no autenticado hacia VPS extranjero"
-      }
-    ]
-  }
-  ```
-
-#### B. Topología de Red Dinámica (Cilium Hubble eBPF)
-- **Ruta:** `GET /api/topology?day=15`
-- **Respuesta (`200 OK`):**
-  ```json
-  {
-    "day": 15,
-    "nodes": [
-      {
-        "id": "node-vpn-gw",
-        "type": "gateway",
-        "label": "VPN Gateway (Edge 01)",
-        "status": "compromised",
-        "ip": "10.0.1.1",
-        "position": { "x": 100, "y": 200 }
-      },
-      {
-        "id": "node-db-vault",
-        "type": "database",
-        "label": "GSEC SQL Vault",
-        "status": "compromised",
-        "ip": "10.0.4.15",
-        "position": { "x": 350, "y": 200 }
-      },
-      {
-        "id": "node-rogue-c2",
-        "type": "external",
-        "label": "Rogue C2 (Unknown ASN)",
-        "status": "hostile",
-        "ip": "194.26.29.112",
-        "position": { "x": 650, "y": 200 }
-      }
-    ],
-    "edges": [
-      {
-        "id": "edge-vpn-db",
-        "source": "node-vpn-gw",
-        "target": "node-db-vault",
-        "animated": true,
-        "color": "#EF4444",
-        "label": "Lateral Movement (SMB)"
-      },
-      {
-        "id": "edge-db-c2",
-        "source": "node-db-vault",
-        "target": "node-rogue-c2",
-        "animated": true,
-        "color": "#A855F7",
-        "label": "Exfiltration (Port 443 Encrypted)"
-      }
-    ]
-  }
-  ```
-
-#### C. Compuertas del Playbook Forense (`/api/playbook/:action`)
-- **Paso 1: `/api/playbook/investigate` (`POST`)**
-  - Entrada: `{ "incident_id": "INC-02" }`
-  - Salida: `{ "status": "DUMP_EXTRACTED", "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d", "pid": 4182 }`
-- **Paso 2: `/api/playbook/isolate` (`POST`)**
-  - Entrada: `{ "threat_ip": "194.26.29.112" }`
-  - Salida: `{ "status": "contained", "action_executed": "ISOLATE_AND_DROP", "terminal_trace": "iptables -A INPUT -s 194.26.29.112 -j DROP" }`
-- **Paso 3: `/api/playbook/decoy` (`POST`)**
-  - Entrada: `{ "threat_ip": "194.26.29.112", "service": "postgresql" }`
-  - Salida: `{ "honeypot_id": "cowrie-pg-01", "redirect_port": 15432, "status": "DECEPTION_ACTIVE" }`
-- **Paso 4: `/api/playbook/audit` (`POST`)**
-  - Entrada: `{ "incident_id": "INC-02", "operator": "OPERADOR-7" }`
-  - Salida: `{ "audit_signed": true, "certificate_id": "CERT-2026-INC02-OK", "status": "RESOLVED" }`
-
-#### D. Canal WebSocket para Telemetría a 60 FPS
-- **Ruta:** `ws://localhost:8080/ws/telemetry`
-- Emite eventos en tiempo real con latencia sub-milisegundo para actualizar la cartografía, las coordenadas de los atacantes y el visor de SARGENTIN sin necesidad de recargar la página.
-
----
-
-## 5. Resumen de Tecnologias
-
-| Capa | Componente | Tecnología |
+| Método | Ruta | Descripción |
 | :--- | :--- | :--- |
-| **Frontend** | Interfaz Táctica | React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons |
-| **Animación & Estados** | Máquina de Estados | Zustand, Framer Motion |
-| **Cartografía 3D** | Globo Orbital | Three.js, React-Globe.GL |
-| **Cartografía 2D** | Mapamundi Vectorial | Apache ECharts, GeoJSON 110m Natural Earth |
-| **Backend (Objetivo)** | Motor de Telemetría | Golang (Go 1.22+), Gorilla WebSocket, Gin/Chi |
-| **Forensia & SQL** | Motor Columnar | DuckDB (Embedded CGO o DuckDB-Go) |
-| **Kernel & Red** | Sondas e Inyección | eBPF (Cilium/ebpf), iptables (netfilter) |
-| **Defensa Activa** | SOAR & SIEM | Wazuh Active Response, Shuffle SOAR |
+| `GET` | `/health` | Estado de salud del motor API |
+| `GET` | `/api/telemetry?day=15` | Telemetría agregada, métricas y anomalías MITRE ATT&CK del día (`1..30`) |
+| `GET` | `/api/topology?day=15` | Nodos y aristas de topología de red (movimiento lateral / exfiltración) |
+| `GET` / `POST` | `/api/search` | Búsqueda OLAP filtrada sobre eventos indexados y distribución por días |
+| `POST` | `/api/containment` | Ejecución de acciones de contención y registro de reglas |
+| `POST` | `/api/playbook/:action` | Compuertas forenses (`investigate`, `isolate`, `decoy`, `audit`) |
+| `WS` | `/ws/telemetry` | Canal WebSocket para actualización en tiempo real |
 
 ---
-*GSEC Sentinel v6.2 // Desarrollado para Malackathon UMA // Defensa Activa e Investigación Forense.*
+
+## Stack tecnológico
+
+| Capa | Tecnologías |
+| :--- | :--- |
+| **Backend & OLAP** | Go 1.24, Fiber v2, DuckDB, WebSockets |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Zustand, Framer Motion |
+| **Visualización** | Three.js (`react-globe.gl`), Apache ECharts, Natural Earth GeoJSON |
+| **Datos & OCSF** | PostgreSQL, Python (OCSF loader y scripts forenses) |
+| **Despliegue & CI** | Docker, Docker Compose, Nginx, GitHub Actions |
+
+---
+
+## Licencia y permisos de uso
+
+**Todos los derechos reservados.** Consulta el archivo [`LICENSE`](./LICENSE) para los términos completos.
+
+- **Permitido:** visualizar el código y ejecutarlo en local con fines de evaluación personal, académica o procesos de selección.
+- **Requiere permiso previo por escrito:** cualquier reutilización, copia, modificación, redistribución, despliegue o uso comercial/productivo.
+
+Para solicitar permiso de uso o contactar con el autor:
+
+- Portfolio: [suitoport.is-a.dev](https://suitoport.is-a.dev)
+- LinkedIn: [linkedin.com/in/sui-to](https://www.linkedin.com/in/sui-to/)
+- GitHub: [github.com/Alewuito](https://github.com/Alewuito)

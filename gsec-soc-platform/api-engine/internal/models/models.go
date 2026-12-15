@@ -13,7 +13,7 @@ package models
 //   Cualquier cambio en un nombre de campo JSON romperá la interfaz.
 //
 // REFERENCIA CANÓNICA:
-//   .agents/skills/gsec-soc-platform/references/api-contracts.md
+//   docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md
 //
 // =============================================================================
 

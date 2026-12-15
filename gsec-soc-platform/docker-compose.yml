@@ -3,8 +3,6 @@
 # Despliegue completo: Backend Fiber Go + OLAP Engine + Tactical React UI
 # =============================================================================
 
-version: '3.8'
-
 services:
   # ---------------------------------------------------------------------------
   # 1. API ENGINE (Backend Golang Fiber + Motor Analítico OLAP)
@@ -18,11 +16,9 @@ services:
       - "8080:8080"
     environment:
       - PORT=8080
-      - GIN_MODE=release
     volumes:
-      # Persistencia de los 30 días de telemetría y reglas de contención
-      - ./api-engine/data:/app/data
-      - ./api-engine/fw_rules.mock.log:/app/fw_rules.mock.log
+      # Volumen nombrado inicializado con los 30 días pre-generados en la imagen
+      - api-data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 10s
@@ -42,8 +38,7 @@ services:
       dockerfile: Dockerfile
     container_name: gsec-tactical-ui
     ports:
-      - "5173:80"   # Puerto estándar de desarrollo Vite
-      - "80:80"     # Puerto HTTP estándar corporativo
+      - "5173:80"   # Puerto HTTP expuesto sin requerir privilegios de puerto 80
     depends_on:
       api-engine:
         condition: service_healthy
@@ -55,6 +50,9 @@ services:
     restart: unless-stopped
     networks:
       - gsec-soc-net
+
+volumes:
+  api-data:
 
 # -----------------------------------------------------------------------------
 # REDES Y VOLÚMENES AISLADOS

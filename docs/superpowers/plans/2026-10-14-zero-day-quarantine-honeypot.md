@@ -3,7 +3,7 @@
 **Goal:** Implement a cinematic, realistic 5-phase zero-day response pipeline with progressive kernel microsegmentation, split-screen honeypot sandbox with 10s attacker cadence, critical evasion pop-up, real-time editable report with markdown download, formal audit signing, and immutable read-only resolved dossier view.
 **Architecture:** Frontend state orchestrator via Zustand with tactical timers, split-screen responsive view in `App.tsx`, progressive microsegmentation controller in `SoarSequence.tsx`, live adversary sandbox in `HoneypotSandboxRoom.tsx`, and audit/dossier modals.
 **Tech Stack:** React 18, TypeScript, Tailwind CSS, Lucide React, Framer Motion, Zustand.
-**Spec Reference:** [`docs/superpowers/specs/zero-day-quarantine-honeypot.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/superpowers/specs/zero-day-quarantine-honeypot.md)
+**Spec Reference:** [`docs/superpowers/specs/zero-day-quarantine-honeypot.md`](../../../docs/superpowers/specs/zero-day-quarantine-honeypot.md)
 
 ---
 

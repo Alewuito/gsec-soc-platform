@@ -27,7 +27,7 @@ posterior al trabajo paralelo.
 - **Salida de handoff**: binario/API arrancable, fixtures JSON, ejemplos
   `curl`, contrato de respuestas y tests HTTP. Vlad no esperará a la DuckDB de
   Adrián para validar su parte.
-- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](../../docs/bitacoras/BITACORA_PARTE_1_VLAD.md).
 - **Cero Dependencia**: Puede verificarse directamente con `curl` o `go test`.
 
 ### Track 2: Analyst Console Frontend (Artina - Codex)
@@ -39,7 +39,7 @@ posterior al trabajo paralelo.
 - **Salida de handoff**: build reproducible, tests de componentes, capturas,
   recorrido visual y lista de endpoints consumidos. Artina no esperará a Vlad
   para cerrar la UI.
-- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_2_ARTINA.md).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](../../docs/bitacoras/BITACORA_PARTE_2_ARTINA.md).
 - **Cero Dependencia**: Fallback local integrado para operar sin backend levantado.
 
 ### Track 3: DuckDB Data Engine & Live Threat Hunting (Adrián - OpenCode)
@@ -49,7 +49,7 @@ posterior al trabajo paralelo.
   adaptar DuckDB a la UI ni a la API durante su desarrollo.
 - **Salida de handoff**: scripts reproducibles, consultas SQL, diagrama,
   evidencias de permisos y fixtures/snapshots JSON opcionales para la Fase 5.
-- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](../../docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md).
 - **Cero Dependencia**: Base de datos autónoma y ejecutable localmente con Python y DuckDB.
 
 ### Track 4: Coordinación, Despliegue Público, CI/CD y Documentación Legal (Suito - Antigravity & Cursor Pro)
@@ -61,7 +61,7 @@ posterior al trabajo paralelo.
 - **Salida de handoff**: documentación institucional, runbook, pipeline,
   checklist, matriz de riesgos y registro de decisiones. Suito no bloqueará a
   los otros tracks.
-- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_4_SUITO.md).
+- **Bitácora Exclusiva**: [`docs/bitacoras/BITACORA_PARTE_4_SUITO.md`](../../docs/bitacoras/BITACORA_PARTE_4_SUITO.md).
 - **Cero Dependencia**: Gobierna la integración continua y el cumplimiento normativo.
 
 ### Fase 5: Integración controlada (posterior al trabajo paralelo)
@@ -102,7 +102,7 @@ Para impedir colisiones de fusión en Git (`merge conflicts`) provocadas por 4 m
 
 ## 3. Estándar Visual: Interfaz de Colores de Análisis de Ciberseguridad
 
-Todo el frontend y los informes deben ceñirse rigurosamente a la guía [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/paleta_ciberseguridad_soc.md):
+Todo el frontend y los informes deben ceñirse rigurosamente a la guía [`docs/paleta_ciberseguridad_soc.md`](../../docs/paleta_ciberseguridad_soc.md):
 - **Superficies Mate Anti-Fatiga**: Canvas `#131314` (Google Dark Surface), tarjetas `#1e1f20`, hover `#282a2c`, bordes `#3c4043`.
 - **Acentos de Severidad NIST / Google SecOps**:
   - `CRITICAL / ATTACK`: `#f28b82` (Coral mate, fondo `rgba(242, 139, 130, 0.12)`).

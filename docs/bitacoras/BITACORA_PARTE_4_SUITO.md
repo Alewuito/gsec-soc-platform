@@ -136,7 +136,7 @@ probar login + flujo completo.
   - Consola Web SOC: `analista` / `Analista_GSEC.2026` (triaje y exploración) y `responsable` / `Lead_GSEC.2026` (cierre de incidentes y SOAR).
   - Base de Datos DuckDB: `malackathon` / `Mlk.2026_xxxxxxx` (modo `READ ONLY`).
 - **Definición de `VISTA_MUY_INTERESANTE` y Enmascaramiento TLP:RED**:
-  - Creación del archivo canónico [`docs/reto1_database.sql`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/reto1_database.sql) con la sentencia exacta de `VISTA_MUY_INTERESANTE` que cruza `dbaudit`, `inv_personas_objetivo` e `inv_casos` para detectar accesos ilegítimos (analista `pnavarrol` en `ws-int-044` sobre el objetivo `T-2048771` del caso TLP:RED `C-2026-0417` asignado a `mruizc`).
+  - Creación del archivo canónico [`docs/reto1_database.sql`](../../docs/reto1_database.sql) con la sentencia exacta de `VISTA_MUY_INTERESANTE` que cruza `dbaudit`, `inv_personas_objetivo` e `inv_casos` para detectar accesos ilegítimos (analista `pnavarrol` en `ws-int-044` sobre el objetivo `T-2048771` del caso TLP:RED `C-2026-0417` asignado a `mruizc`).
   - Documentación de la vista `inv_personas_objetivo_masked` para protección de datos personales.
 - **Modelo de Amenazas STRIDE de la Consola**:
   - Análisis detallado de los 6 vectores (Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege) protegiendo la consola contra telemetría hostil.
@@ -206,10 +206,10 @@ probar login + flujo completo.
      - **Backdoor y Persistencia**: Creación de `C:\ProgramData\Microsoft\svchost_upd.exe` (SHA-256 `a9f2bab28ba54886634086acd1823a1ad4a7e800671f92f1fe807ba06ab903c8`) a las 06:49 UTC y persistencia horaria vía `schtasks.exe` con la tarea `\Microsoft\Windows\UpdateCheck` como SYSTEM a las 06:50 UTC.
      - **Cuenta Backdoor**: Creación de `svc_update$` con contraseña `Gsec2026-Upd!` añadida a `Administrators` a las 06:51 UTC (WinSec 4720 y 4732).
   2. **Generación y Validación Oficial de `oleada1.json`**:
-     - Archivo [`oleada1.json`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/oleada1.json) generado y validado con `starter-kit/validar_respuestas.py`:
+     - Archivo [`oleada1.json`](../../oleada1.json) generado y validado con `starter-kit/validar_respuestas.py`:
        `OK [respuestas] respuestas.json` y `OK [oleada] oleada1.json` -> **2 fichero(s) válido(s), 0 errores**.
   3. **Extracción de Métricas Reales desde DuckDB (Cero Mocks)**:
-     - Desarrollado [`scripts/extraer_telemetria_real_duckdb.py`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/scripts/extraer_telemetria_real_duckdb.py) que consulta los 9.15M de registros reales de `incidente_gsec.duckdb` y exporta los 30 días a `data/real_timeline.json`:
+     - Desarrollado [`scripts/extraer_telemetria_real_duckdb.py`](../../scripts/extraer_telemetria_real_duckdb.py) que consulta los 9.15M de registros reales de `incidente_gsec.duckdb` y exporta los 30 días a `data/real_timeline.json`:
        - Día 5 (11/09): 379.027 eventos reales (Phishing inicial `lgarcia`).
        - Día 11 (17/09): 382.320 eventos reales (Movimiento lateral `srv-files-01`).
        - Día 15 (21/09): 382.811 eventos reales y 4.087,96 MB outbound (Exfiltración 1.38 GB de `intel`).

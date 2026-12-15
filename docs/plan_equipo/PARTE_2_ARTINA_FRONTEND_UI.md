@@ -4,7 +4,7 @@
 > **Directorio de trabajo principal**: `gsec-soc-platform/tactical-ui/`  
 > **Tecnologías**: React 18, Vite 6, TypeScript, Tailwind CSS, Framer Motion, Zustand.  
 > **Modelo de IA**: Codex  
-> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_2_ARTINA.md)
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_2_ARTINA.md`](../../docs/bitacoras/BITACORA_PARTE_2_ARTINA.md)
 
 ---
 
@@ -24,9 +24,9 @@ El backend `http://localhost:8080` no es un requisito durante el desarrollo.
 La conexión real se valida únicamente en la Fase 5 mediante el adaptador
 `HttpApiClient`.
 
-El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es seguir estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
+El jurado evaluará una consola accesible, reactiva, de alta densidad informativa y 100% segura que permita a los analistas de ciberseguridad investigar la telemetría del incidente. Ya disponemos de una interfaz con máquina de estados en 3 pasos (Login -> Macro Global Map -> Micro Incident Detail), coordenadas geográficas reales, avatar SVG de SARGENTIN y playbook Zero-Day. Tu misión es seguir estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](../../docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
 1. **Interfaz de Colores de Ciberseguridad**:
-   - Respetar rigurosamente [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/paleta_ciberseguridad_soc.md).
+   - Respetar rigurosamente [`docs/paleta_ciberseguridad_soc.md`](../../docs/paleta_ciberseguridad_soc.md).
    - Eliminar efectos sci-fi estridentes (cero emojis, cero brillos neón, cero degradados pesados).
    - Implementar tokens de superficie Google SecOps / Chronicle (`#131314` canvas, `#1e1f20` surface, `#282a2c` hover, `#3c4043` border).
    - Tipografía técnica y legible (`#e8eaed` primario, `#9aa0a6` secundario, `#5f6368` silenciado).

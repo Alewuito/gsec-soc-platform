@@ -4,7 +4,7 @@
 > **Directorio de trabajo principal**: `gsec-soc-platform/api-engine/`  
 > **Repositorio de desarrollo**: `MockTelemetryRepository` con fixtures locales; DuckDB se conecta mediante adaptador en la Fase 5
 > **Modelo de IA**: Antigravity (Google DeepMind)  
-> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_1_VLAD.md)
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_1_VLAD.md`](../../docs/bitacoras/BITACORA_PARTE_1_VLAD.md)
 
 ---
 
@@ -21,7 +21,7 @@ el resto del equipo apagado.
 
 ## 1. Misión Principal
 
-Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`VISTA_MUY_INTERESANTE`) y el enmascaramiento TLP:RED. **Tu responsabilidad se concentra en el Motor de API en Go (Reto 2)** siguiendo estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
+Adrián se encarga de la ingestión masiva de DuckDB, las vistas obligatorias (`VISTA_MUY_INTERESANTE`) y el enmascaramiento TLP:RED. **Tu responsabilidad se concentra en el Motor de API en Go (Reto 2)** siguiendo estrictamente [`docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md`](../../docs/plan_equipo/ESPECIFICACION_TECNICA_ROLES_BACKEND_FRONTEND.md):
 1. **Servidor HTTP Go Fiber en Puerto 8080**:
    - Escuchar en `0.0.0.0:8080` (o `localhost:8080`) con CORS habilitado para `http://localhost:5173`.
 2. **Autenticación y Middleware RBAC (`POST /api/auth/login`)**:
@@ -65,7 +65,7 @@ Cada vez que implementes o verifiques una ruta, añade una entrada en `docs/bita
 
 ## 3. Interfaz de Colores de Ciberseguridad (Data Engine / API)
 
-Al retornar payloads JSON que contengan colores de severidad o metadatos de taxonomía, adhiérete a [`docs/paleta_ciberseguridad_soc.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta\Malackathon\docs\paleta_ciberseguridad_soc.md):
+Al retornar payloads JSON que contengan colores de severidad o metadatos de taxonomía, adhiérete a [`docs/paleta_ciberseguridad_soc.md`](../../docs/paleta_ciberseguridad_soc.md):
 - `critical`: Coral Rojo `#f28b82` (Malaka Locker, LSASS dump).
 - `high`: Ámbar `#fdd663` (Aislamiento eBPF, sospecha de exfiltración).
 - `medium`: Azul Técnico `#8ab4f8` (Técnicas MITRE, auditoría nominal).

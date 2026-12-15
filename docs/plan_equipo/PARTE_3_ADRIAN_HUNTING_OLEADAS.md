@@ -4,7 +4,7 @@
 > **Directorio de trabajo principal**: Raíz del repo & scripts de análisis DuckDB  
 > **Base de Datos**: `incidente_gsec.duckdb` (9.15M eventos reales)  
 > **Modelo de IA**: OpenCode  
-> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](file:///c:/Users/Alejandro/Desktop/SuitoCarpeta/Malackathon/docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md)
+> **Bitácora Exclusiva Asignada**: [`docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md`](../../docs/bitacoras/BITACORA_PARTE_3_ADRIAN.md)
 
 ---
 
